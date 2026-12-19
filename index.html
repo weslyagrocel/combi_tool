@@ -1292,8 +1292,9 @@ button,input,select{font:inherit}
             <div>
               <label class="font-bold text-slate-700 block mb-1">Source Mode</label>
               <select id="popiLedgerUnbilledMode" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-medium">
+                <option value="rfid">Auto RFID (Disp &minus; Billed)</option>
+                <option value="rfid_date">Auto RFID (From Date Only)</option>
                 <option value="manual">Manual Unbilled MT</option>
-                <option value="rfid">Auto-Pull from Loaded RFID</option>
               </select>
             </div>
             <div id="popiManualUnbilledWrap">
@@ -1305,7 +1306,7 @@ button,input,select{font:inherit}
               <input type="date" id="popiLedgerUnbilledFrom" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold">
             </div>
           </div>
-          <div class="text-[11px] text-slate-500">In Auto-Pull mode, dispatches matching the Linked Customer/Plant/Item from the chosen date onwards in the loaded RFID report are deducted from the PO &amp; PI balances automatically.</div>
+          <div class="text-[11px] text-slate-500"><b>Auto RFID (Disp &minus; Billed)</b> (default) takes total RFID dispatches in the running agreement period minus already-billed Qty so already-billed trucks are never double-counted. Use <b>Auto RFID (From Date Only)</b> if you want raw RFID dispatches from a specific cutoff date without subtracting bills.</div>
         </div>
         <div class="pt-2 flex items-center justify-end space-x-2 border-t border-slate-200">
           <button type="button" id="btnCancelPopiLedgerModal" class="px-4 py-2 rounded border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold">Cancel</button>
@@ -7958,7 +7959,7 @@ render();
               <div class="bg-white p-2 rounded border border-slate-200">
                 <span class="text-slate-400 block text-[9.5px] uppercase font-bold">Unbilled Disp.</span>
                 <b class="text-amber-700 text-xs">${nf2.format(calc.unbilledMt)} MT</b>
-                <span class="text-[10px] text-slate-500 block">${ledger.unbilledMode === 'rfid' ? `Auto RFID (${nf0.format(calc.unbilledTrucks)} trk)` : 'Manual Status'}</span>
+                <span class="text-[10px] text-slate-500 block">${ledger.unbilledMode === 'rfid' ? `RFID Disp &minus; Billed` : (ledger.unbilledMode === 'rfid_date' ? `Auto RFID (${nf0.format(calc.unbilledTrucks)} trk)` : 'Manual Status')}</span>
               </div>
               <div class="p-2 rounded border ${poCls}">
                 <span class="block text-[9.5px] uppercase font-bold opacity-80">Current PO Outst.</span>
@@ -8035,7 +8036,7 @@ render();
                       <td class="p-2.5 text-right text-slate-700">${nf2.format(s.calc.totalSaleQty)}</td>
                       <td class="p-2.5 text-right font-semibold text-amber-700">
                         ${nf2.format(s.calc.unbilledMt)}
-                        <span class="block text-[9.5px] font-normal text-slate-400">${s.ledger.unbilledMode === 'rfid' ? 'Auto RFID' : 'Manual'}</span>
+                        <span class="block text-[9.5px] font-normal text-slate-400">${s.ledger.unbilledMode === 'rfid' ? 'RFID &minus; Billed' : (s.ledger.unbilledMode === 'rfid_date' ? 'RFID From Date' : 'Manual')}</span>
                       </td>
                       <td class="p-2.5 text-right font-bold ${poColor}">
                         ${nf2.format(s.calc.netPoBalance)}
@@ -9725,7 +9726,7 @@ render();
           plant: l.plant || 'All',
           item: l.item || 'All',
           ratePerMt: (l.ratePerMt !== undefined && l.ratePerMt !== null && !isNaN(parseFloat(l.ratePerMt))) ? parseFloat(l.ratePerMt) : 305,
-          unbilledMode: l.unbilledMode === 'rfid' ? 'rfid' : 'manual',
+          unbilledMode: (l.unbilledMode === 'manual' || l.unbilledMode === 'rfid_date') ? l.unbilledMode : 'rfid',
           manualUnbilledMt: parseFloat(l.manualUnbilledMt) || 0,
           unbilledFromDate: l.unbilledFromDate || '',
           unbilledDateManual: !!l.unbilledDateManual,
@@ -10027,24 +10028,48 @@ render();
         const billedPoBalance = totalPoQty - totalSaleQty;
         const billedPiBalance = totalPiQty - totalSaleQty;
 
-        // Smart Post-Bill Auto-RFID Unbilled calculation:
-        // Uses day after latest billed period by default, but ALWAYS respects user's manual date override once edited.
+        // Unbilled Dispatch Calculation (applies uniformly to all customers, old and new):
+        // - 'rfid' (Default): Total RFID Dispatched in current agreement period MINUS Total Billed (Sale Qty).
+        //   Guarantees Net Agmt/PO/PI Balance = Quota - Total RFID Dispatched with zero double-counting!
+        // - 'rfid_date': Raw RFID dispatches from a user-selected cutoff date onwards (without subtracting billed qty).
+        // - 'manual': User-entered unbilled MT.
         const latestBilledEnd = extractLatestBilledEndDate(scopedRows);
         const autoAfterBillDate = latestBilledEnd ? addDaysIso(latestBilledEnd, 1) : '';
-        let effectiveUnbilledFrom = ledger.unbilledFromDate || '';
-        let unbilledAutoAdjusted = false;
-        if (ledger.unbilledMode === 'rfid' && !ledger.unbilledDateManual && autoAfterBillDate) {
-          effectiveUnbilledFrom = autoAfterBillDate;
-          unbilledAutoAdjusted = true;
-        } else if (ledger.unbilledMode === 'rfid' && !effectiveUnbilledFrom && autoAfterBillDate) {
-          effectiveUnbilledFrom = autoAfterBillDate;
-          unbilledAutoAdjusted = true;
-        }
         const upperDateCap = (scopeMode === 'current' && agMetrics && agMetrics.effectiveEndDate) ? agMetrics.effectiveEndDate : '9999-12-31';
 
+        let effectiveUnbilledFrom = ledger.unbilledFromDate || '';
+        let unbilledAutoAdjusted = false;
+        let rfidPeriodMt = 0;
+        let rfidPeriodTrucks = 0;
         let unbilledMt = parseFloat(ledger.manualUnbilledMt) || 0;
         let unbilledTrucks = 0;
+
         if (ledger.unbilledMode === 'rfid') {
+          const custKey = (ledger.customer || ledger.name || '').toLowerCase();
+          const periodStart = (scopeMode === 'current' && matchedAg && matchedAg.startDate)
+            ? matchedAg.startDate
+            : (ledger.unbilledFromDate || '1900-01-01');
+          effectiveUnbilledFrom = periodStart;
+          const matched = STATE.rows.filter(r => {
+            const cMatch = custKey ? (r.cust.toLowerCase() === custKey || r.cust.toLowerCase().includes(custKey) || custKey.includes(r.cust.toLowerCase())) : true;
+            if (!cMatch) return false;
+            if (ledger.plant !== 'All' && r.plant !== ledger.plant) return false;
+            if (ledger.item !== 'All' && r.grp !== ledger.item) return false;
+            return r.date >= periodStart && r.date <= upperDateCap;
+          });
+          rfidPeriodMt = matched.reduce((s, r) => s + r.mt, 0);
+          rfidPeriodTrucks = matched.length;
+          // Net unbilled = Total RFID Dispatched in period - Total Billed Qty (never negative, never double-counted)
+          unbilledMt = Math.max(0, rfidPeriodMt - totalSaleQty);
+          unbilledTrucks = rfidPeriodTrucks;
+        } else if (ledger.unbilledMode === 'rfid_date') {
+          if (!ledger.unbilledDateManual && autoAfterBillDate) {
+            effectiveUnbilledFrom = autoAfterBillDate;
+            unbilledAutoAdjusted = true;
+          } else if (!effectiveUnbilledFrom && autoAfterBillDate) {
+            effectiveUnbilledFrom = autoAfterBillDate;
+            unbilledAutoAdjusted = true;
+          }
           const custKey = (ledger.customer || ledger.name || '').toLowerCase();
           const fromDate = effectiveUnbilledFrom || (matchedAg ? matchedAg.startDate : '1900-01-01');
           const matched = STATE.rows.filter(r => {
@@ -10054,7 +10079,9 @@ render();
             if (ledger.item !== 'All' && r.grp !== ledger.item) return false;
             return r.date >= fromDate && r.date <= upperDateCap;
           });
-          unbilledMt = matched.reduce((s, r) => s + r.mt, 0);
+          rfidPeriodMt = matched.reduce((s, r) => s + r.mt, 0);
+          rfidPeriodTrucks = matched.length;
+          unbilledMt = rfidPeriodMt;
           unbilledTrucks = matched.length;
         }
 
@@ -10090,6 +10117,8 @@ render();
           latestBilledEnd,
           effectiveUnbilledFrom,
           unbilledAutoAdjusted,
+          rfidPeriodMt,
+          rfidPeriodTrucks,
           unbilledMt,
           unbilledTrucks,
           isExpired,
@@ -10233,11 +10262,11 @@ render();
             <div class="bg-white rounded-lg border border-amber-200 p-3.5 shadow-sm">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Unbilled &amp; Billed Value</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 num">${active.unbilledMode === 'rfid' ? 'Auto RFID' : 'Manual'}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 num">${active.unbilledMode === 'rfid' ? 'RFID &minus; Billed' : (active.unbilledMode === 'rfid_date' ? 'RFID From Date' : 'Manual')}</span>
               </div>
               <div class="mt-1 flex items-baseline justify-between gap-2">
                 <span class="text-xl font-bold font-display text-amber-800 num">${nf2.format(calc.unbilledMt)} MT</span>
-                <span class="text-[10.5px] text-slate-500 num">${active.unbilledMode === 'rfid' ? `${nf0.format(calc.unbilledTrucks)} trk` : 'Unbilled'}</span>
+                <span class="text-[10.5px] text-slate-500 num">${active.unbilledMode === 'rfid' ? `Disp ${nf0.format(calc.rfidPeriodMt)} MT` : (active.unbilledMode === 'rfid_date' ? `${nf0.format(calc.unbilledTrucks)} trk` : 'Unbilled')}</span>
               </div>
               <div class="text-[11px] text-slate-600 mt-2 pt-2 border-t border-slate-100 flex justify-between num">
                 <span>Billed Val:</span><b class="text-slate-900">&#8377; ${nf2.format(calc.totalValue)}</b>
@@ -10265,12 +10294,16 @@ render();
               <div class="flex flex-wrap items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1">
                 <span class="font-bold text-amber-900 text-[11px]">Unbilled:</span>
                 <select id="selQuickUnbilledMode" class="bg-white border border-amber-300 rounded px-1.5 py-0.5 text-[11px] font-semibold text-slate-800">
+                  <option value="rfid" ${active.unbilledMode === 'rfid' ? 'selected' : ''}>Auto RFID (Disp &minus; Billed)</option>
+                  <option value="rfid_date" ${active.unbilledMode === 'rfid_date' ? 'selected' : ''}>Auto RFID (From Date)</option>
                   <option value="manual" ${active.unbilledMode === 'manual' ? 'selected' : ''}>Manual MT</option>
-                  <option value="rfid" ${active.unbilledMode === 'rfid' ? 'selected' : ''}>Auto RFID</option>
                 </select>
                 ${active.unbilledMode === 'manual'
                   ? `<input type="number" step="0.01" id="inpQuickUnbilledMt" value="${active.manualUnbilledMt}" class="w-24 bg-white border border-amber-300 rounded px-2 py-0.5 text-[11px] font-bold text-right num">`
-                  : `<span class="text-[11px] text-amber-900">From</span><input type="date" id="inpQuickUnbilledFrom" value="${calc.effectiveUnbilledFrom || ''}" title="${calc.unbilledAutoAdjusted ? 'Auto-set to day after latest billed period (' + calc.latestBilledEnd + ')' : 'Custom RFID unbilled start date'}" class="bg-white border border-amber-300 rounded px-1.5 py-0.5 text-[11px] font-semibold">${active.unbilledDateManual ? `<button type="button" id="btnResetUnbilledFrom" class="px-1.5 py-0.5 text-[10px] font-bold rounded border border-amber-400 bg-white text-amber-900 hover:bg-amber-100" title="Reset to day after latest billed period">Auto</button>` : ''}<span class="text-[11px] font-bold text-amber-900 num">=${nf2.format(calc.unbilledMt)} MT (${calc.unbilledTrucks} Trk)</span>`
+                  : (active.unbilledMode === 'rfid'
+                      ? `<span class="text-[11px] text-amber-900 num" title="Total RFID Dispatched in agreement period minus Total Billed Qty">RFID <b>${nf2.format(calc.rfidPeriodMt)}</b> &minus; Billed <b>${nf2.format(calc.totalSaleQty)}</b> = <b class="text-amber-950">${nf2.format(calc.unbilledMt)} MT</b></span>`
+                      : `<span class="text-[11px] text-amber-900">From</span><input type="date" id="inpQuickUnbilledFrom" value="${calc.effectiveUnbilledFrom || ''}" title="${calc.unbilledAutoAdjusted ? 'Auto-set to day after latest billed period (' + calc.latestBilledEnd + ')' : 'Custom RFID unbilled start date'}" class="bg-white border border-amber-300 rounded px-1.5 py-0.5 text-[11px] font-semibold">${active.unbilledDateManual ? `<button type="button" id="btnResetUnbilledFrom" class="px-1.5 py-0.5 text-[10px] font-bold rounded border border-amber-400 bg-white text-amber-900 hover:bg-amber-100" title="Reset to day after latest billed period">Auto</button>` : ''}<span class="text-[11px] font-bold text-amber-900 num">=${nf2.format(calc.unbilledMt)} MT (${calc.unbilledTrucks} Trk)</span>`
+                    )
                 }
               </div>
               <button type="button" id="btnOpenGeneratePi" class="inline-flex items-center px-3.5 py-1.5 rounded-md bg-emerald-700 text-white font-semibold hover:bg-emerald-800 shadow-xs transition">
@@ -10337,7 +10370,7 @@ render();
                     <td class="px-2.5 py-2 text-right ${agShortfall ? 'text-red-800 bg-red-200/80' : 'text-indigo-900 bg-indigo-100/80'} border-r-2 border-r-indigo-300">${calc.totalAgQty > 0 ? nf2.format(calc.netAgBalance) : '—'}</td>
                     <td colspan="2" class="px-2.5 py-2 uppercase text-amber-900">CURRENT STATUS (Unbilled)</td>
                     <td class="px-2.5 py-2 text-right text-amber-900">-${nf2.format(calc.unbilledMt)}</td>
-                    <td class="px-2.5 py-2 text-amber-800 font-normal text-[11px]">${active.unbilledMode === 'rfid' ? `Auto RFID from ${formatDateDisplay(calc.effectiveUnbilledFrom)} (${calc.unbilledTrucks} trk)` : 'Manual unbilled entry'}</td>
+                    <td class="px-2.5 py-2 text-amber-800 font-normal text-[11px]">${active.unbilledMode === 'rfid' ? `RFID ${nf2.format(calc.rfidPeriodMt)} (${nf0.format(calc.rfidPeriodTrucks)} trk) &minus; Billed ${nf2.format(calc.totalSaleQty)}` : (active.unbilledMode === 'rfid_date' ? `Auto RFID from ${formatDateDisplay(calc.effectiveUnbilledFrom)} (${nf0.format(calc.unbilledTrucks)} trk)` : 'Manual unbilled entry')}</td>
                     <td class="px-2.5 py-2 text-right ${poShortfall ? 'text-red-800 bg-red-200/80' : 'text-brand-900 bg-blue-100/70'} border-r-2 border-r-slate-300" title="Net Remaining PO Balance">${nf2.format(calc.netPoBalance)}</td>
                     <td class="px-2.5 py-2 uppercase text-amber-900">CURRENT STATUS</td>
                     <td class="px-2.5 py-2 text-right text-amber-900">${nf2.format(calc.unbilledMt)}</td>
@@ -10372,6 +10405,7 @@ render();
           active.unbilledMode = e.target.value;
           savePopiToStorage();
           renderPopiTab();
+          renderAgreementsPopiWatchlist();
         };
         const qMt = $('inpQuickUnbilledMt');
         if (qMt) {
@@ -10379,6 +10413,7 @@ render();
             active.manualUnbilledMt = parseFloat(qMt.value) || 0;
             savePopiToStorage();
             renderPopiTab();
+            renderAgreementsPopiWatchlist();
           };
         }
         const qFrom = $('inpQuickUnbilledFrom');
@@ -10433,7 +10468,7 @@ render();
         $('popiLedgerPlant').value = editObj ? editObj.plant : 'All';
         $('popiLedgerItem').value = editObj ? editObj.item : 'All';
         $('popiLedgerRate').value = editObj ? editObj.ratePerMt : 305;
-        $('popiLedgerUnbilledMode').value = editObj ? editObj.unbilledMode : 'manual';
+        $('popiLedgerUnbilledMode').value = editObj ? editObj.unbilledMode : 'rfid';
         $('popiLedgerManualUnbilled').value = editObj ? editObj.manualUnbilledMt : 0;
         $('popiLedgerUnbilledFrom').value = editObj ? editObj.unbilledFromDate : '';
         $('modalPopiLedger').classList.remove('hidden');
