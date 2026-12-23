@@ -392,10 +392,46 @@ button,input,select{font:inherit}
   outline: 2px solid #2563eb;
   outline-offset: 1px;
 }
+
+/* ===== Receivables & Follow-up tab (scoped zero-specificity preflight + utilities) ===== */
+#viewRecv {
+  font-family: 'Inter', system-ui, sans-serif;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: 32px;
+}
+:where(#viewRecv, #viewRecv *, #viewRecv ::before, #viewRecv ::after) {
+  box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+  border-color: #e2e8f0;
+}
+:where(#viewRecv h1, #viewRecv h2, #viewRecv h3, #viewRecv h4, #viewRecv p) { margin: 0; }
+:where(#viewRecv button, #viewRecv input, #viewRecv select, #viewRecv textarea) {
+  font-family: inherit;
+  font-size: 100%;
+  line-height: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+}
+:where(#viewRecv button) { background-color: transparent; background-image: none; cursor: pointer; }
+:where(#viewRecv table) { text-indent: 0; border-color: inherit; border-collapse: collapse; }
+:where(#viewRecv svg) { display: block; vertical-align: middle; }
+#viewRecv .num { font-variant-numeric: tabular-nums; }
+#viewRecv .custom-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
+#viewRecv .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+#viewRecv .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+#viewRecv .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+#viewRecv input:focus, #viewRecv select:focus, #viewRecv button:focus, #viewRecv textarea:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+#viewRecv .rcv-tbl th, #viewRecv .rcv-tbl td { border: 1px solid #e2e8f0; }
 </style>
 </head>
 <body>
-<header class="appbar"><h1>RFID Dispatch, Reconciliation &amp; Agreements</h1><span>One RFID Outward Vehicle Report &rarr; Dispatch Summary + Receipt Reconciliation + Multi-Month + Agreement Management + Export Invoices</span></header>
+<header class="appbar"><h1>RFID Dispatch, Reconciliation &amp; Agreements</h1><span>One RFID Outward Vehicle Report &rarr; Dispatch Summary + Receipt Reconciliation + Multi-Month + Agreement Management + Export Invoices + Receivables</span></header>
 <section class="rfidbar" id="rfidBar" aria-label="RFID Outward Vehicle Report">
   <div class="rb-row">
     <label class="rb-drop" id="rfidDrop"><input type="file" id="rfidFile" accept=".xlsx,.xlsm,.csv" multiple hidden>
@@ -415,6 +451,7 @@ button,input,select{font:inherit}
   <button class="mode" role="tab" id="modeAgree" type="button" aria-selected="false">Multi-Month Summary</button>
   <button class="mode" role="tab" id="modeAgMgmt" type="button" aria-selected="false">Agreement Management</button>
   <button class="mode" role="tab" id="modeExport" type="button" aria-selected="false">Export Invoices (PI &amp; Commercial)</button>
+  <button class="mode" role="tab" id="modeRecv" type="button" aria-selected="false">Receivables &amp; Follow-up</button>
 </nav>
 
 <div id="viewDsb"><div id="dsb">
@@ -1328,18 +1365,22 @@ button,input,select{font:inherit}
       </div>
       <form id="formPopiEntry" class="p-6 overflow-y-auto custom-scrollbar space-y-4 text-xs">
         <input type="hidden" id="popiEntryId">
-        <!-- Agreement Sub-Section -->
+        <!-- Agreement Sub-Section (Synced from Master Agreements for this Party) -->
         <div class="bg-indigo-50/50 border border-indigo-200 rounded-lg p-3.5 space-y-2.5">
-          <div class="font-bold uppercase tracking-wider text-indigo-900 text-[11px] border-b border-indigo-200 pb-1">0. Agreement Details <span class="font-normal normal-case text-indigo-700">(enter when starting a new Agreement block)</span></div>
+          <div class="font-bold uppercase tracking-wider text-indigo-900 text-[11px] border-b border-indigo-200 pb-1 flex items-center justify-between gap-2">
+            <span>0. Agreement Details <span class="font-normal normal-case text-indigo-700">(auto-linked to this party's Master Agreements)</span></span>
+            <span id="popiEntryAgStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-900"></span>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="font-bold text-slate-700 block mb-1">Agreement No. / Ref</label>
-              <input type="text" id="popiEntryAgNo" list="popiAgreementDatalist" placeholder="e.g. AMEN - 30.09.2026" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold">
-              <datalist id="popiAgreementDatalist"></datalist>
+              <select id="popiEntryAgSelect" class="w-full bg-white border border-indigo-300 rounded px-2.5 py-1.5 font-semibold text-indigo-950"></select>
+              <input type="text" id="popiEntryAgNo" placeholder="Enter custom Agreement No." class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold mt-1.5 hidden">
             </div>
             <div>
-              <label class="font-bold text-slate-700 block mb-1">Agreement Qty (MT) <span class="text-slate-400 font-normal">(0 / blank for continuation row)</span></label>
-              <input type="number" id="popiEntryAgQty" step="0.01" min="0" placeholder="e.g. 250000" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num">
+              <label class="font-bold text-slate-700 block mb-1">Agreement Qty (MT)</label>
+              <input type="number" id="popiEntryAgQty" step="0.01" min="0" placeholder="Auto from Master Agreement" class="w-full bg-slate-100 border border-slate-300 rounded px-2.5 py-1.5 font-bold num text-indigo-950">
+              <div id="popiEntryAgHint" class="text-[10.5px] text-indigo-700 mt-1"></div>
             </div>
           </div>
         </div>
@@ -1348,12 +1389,14 @@ button,input,select{font:inherit}
           <div class="bg-blue-50/50 border border-blue-200 rounded-lg p-3.5 space-y-3">
             <div class="font-bold uppercase tracking-wider text-brand-900 text-[11px] border-b border-blue-200 pb-1.5">1. PO &amp; Invoice Details</div>
             <div>
-              <label class="font-bold text-slate-700 block mb-1">PO No. &amp; Date <span class="text-slate-400 font-normal">(only if starting a new PO)</span></label>
-              <input type="text" id="popiEntryPoNo" placeholder="e.g. SRV/2025/SCIL-03/01.12.2026" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold">
+              <label class="font-bold text-slate-700 block mb-1">PO No. &amp; Date <span class="text-slate-400 font-normal">(from selected Agreement)</span></label>
+              <select id="popiEntryPoSelect" class="w-full bg-white border border-blue-300 rounded px-2.5 py-1.5 font-semibold text-brand-900"></select>
+              <input type="text" id="popiEntryPoNo" placeholder="e.g. SRV/2025/SCIL-03/01.12.2026" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold mt-1.5 hidden">
             </div>
             <div>
-              <label class="font-bold text-slate-700 block mb-1">PO Qty (MT) <span class="text-slate-400 font-normal">(0 / blank for continuation row)</span></label>
-              <input type="number" id="popiEntryPoQty" step="0.01" min="0" placeholder="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num">
+              <label class="font-bold text-slate-700 block mb-1">PO Qty (MT)</label>
+              <input type="number" id="popiEntryPoQty" step="0.01" min="0" placeholder="Auto from PO" class="w-full bg-slate-100 border border-slate-300 rounded px-2.5 py-1.5 font-bold num text-brand-900">
+              <div id="popiEntryPoHint" class="text-[10.5px] text-brand-700 mt-1"></div>
             </div>
             <div>
               <label class="font-bold text-slate-700 block mb-1">Sale / Billed Qty (MT) *</label>
@@ -2035,6 +2078,496 @@ CA/MG &gt; 1.5</textarea>
   </div>
 </div>
 
+
+<div id="viewRecv" hidden>
+  <!-- HEADER BAR -->
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <div class="bg-white rounded-lg border border-slate-200 px-5 py-3.5 shadow-sm flex items-center justify-between flex-wrap gap-3">
+      <div class="flex items-center space-x-3 min-w-0">
+        <div class="w-10 h-10 rounded-lg bg-brand-900 flex items-center justify-center text-white font-bold shadow shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-display text-xl lg:text-2xl font-bold uppercase tracking-wider text-brand-900 leading-tight">SALT Receivables &amp; Follow-up Tracker</h1>
+          <p class="text-xs text-slate-500 font-medium">Account Outstanding, Unbilled Dispatch Exposure, SAP Billing Sync (PO &amp; PI Ledger), RFID Dispatch Pull &amp; Follow-up Log &bull; Saved in Browser Storage</p>
+        </div>
+      </div>
+      <div class="flex items-center flex-wrap gap-2 shrink-0">
+        <button id="rcvBtnSyncAll" type="button" class="inline-flex items-center px-3 py-2 text-xs font-semibold rounded-md border border-blue-300 bg-blue-50 text-brand-900 hover:bg-blue-100 shadow-xs transition whitespace-nowrap" title="Pull Total Dispatch (Z) &amp; Port Inward (AA) from loaded RFID report, and SAP Billed Qty (L) &amp; Bill Nos from PO &amp; PI Ledger">
+          <svg class="w-4 h-4 mr-1.5 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          Sync RFID &amp; Ledger
+        </button>
+        <button id="rcvBtnNewParty" type="button" class="inline-flex items-center px-3 py-2 text-xs font-semibold rounded-md bg-brand-900 text-white hover:bg-brand-800 shadow-xs transition whitespace-nowrap">
+          + Add Customer
+        </button>
+        <button id="rcvBtnRollMonth" type="button" class="inline-flex items-center px-3 py-2 text-xs font-semibold rounded-md border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 shadow-xs transition whitespace-nowrap" title="Carry forward Account O/S to next month Opening Balance and Unbilled to Prev Month Unbilled">
+          Roll Next Month &rarr;
+        </button>
+        <button id="rcvBtnBackupJson" type="button" class="inline-flex items-center px-3 py-2 text-xs font-semibold rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shadow-xs transition whitespace-nowrap">
+          Backup (.json)
+        </button>
+        <label for="rcvInputRestoreJson" class="inline-flex items-center px-3 py-2 text-xs font-semibold rounded-md border border-indigo-300 bg-indigo-50 text-indigo-900 hover:bg-indigo-100 cursor-pointer shadow-xs transition whitespace-nowrap">
+          Restore (.json)
+        </label>
+        <input id="rcvInputRestoreJson" type="file" accept=".json" class="hidden">
+        <button id="rcvBtnExportExcel" type="button" class="inline-flex items-center px-3.5 py-2 text-xs font-semibold rounded-md bg-emerald-700 text-white hover:bg-emerald-800 shadow-sm transition whitespace-nowrap">
+          <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          Management Excel (.xlsx)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- KPI STRIP -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="bg-white rounded-lg border border-slate-200 p-3.5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Account Outstanding (O)</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-brand-900" id="rcvKpiMonthBadge">Dec-26</span>
+          </div>
+          <div class="mt-1.5 text-xl xl:text-2xl font-bold font-display text-brand-900 num" id="rcvKpiAcctOs">&#8377; 0.00</div>
+        </div>
+        <div class="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100 flex justify-between num">
+          <span>Gross Receivable:</span><b id="rcvKpiGrossRec" class="text-red-700">&#8377; 0.00</b>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg border border-slate-200 p-3.5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Unbilled (W)</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 num" id="rcvKpiUnbilledMt">0 MT</span>
+          </div>
+          <div class="mt-1.5 text-xl xl:text-2xl font-bold font-display text-amber-700 num" id="rcvKpiUnbilledAmt">&#8377; 0.00</div>
+        </div>
+        <div class="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100 flex justify-between num">
+          <span>Total Dispatch (Z):</span><b id="rcvKpiDispMt" class="text-slate-700">0.00 MT</b>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg border border-slate-200 p-3.5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Exposure (X)</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-800">O + W</span>
+          </div>
+          <div class="mt-1.5 text-xl xl:text-2xl font-bold font-display text-red-700 num" id="rcvKpiTotalExp">&#8377; 0.00</div>
+        </div>
+        <div class="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100 flex justify-between num">
+          <span>SAP Billed (M):</span><b id="rcvKpiBilledAmt" class="text-emerald-700">&#8377; 0.00</b>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg border border-slate-200 p-3.5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Payments &amp; Advances</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800">Cr Held</span>
+          </div>
+          <div class="mt-1.5 text-xl xl:text-2xl font-bold font-display text-emerald-700 num" id="rcvKpiPayments">&#8377; 0.00</div>
+        </div>
+        <div class="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100 flex justify-between num">
+          <span>Advance Bal / Sec Dep:</span><b id="rcvKpiAdvSec" class="text-emerald-800">&#8377; 0.00</b>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-lg border border-slate-200 p-3.5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Follow-up Alerts</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-50 text-purple-900" id="rcvKpiDueBadge">0 Due</span>
+          </div>
+          <div class="mt-1.5 flex items-baseline gap-2">
+            <span class="text-xl xl:text-2xl font-bold font-display text-purple-900 num" id="rcvKpiOverdueCount">0 Overdue</span>
+          </div>
+        </div>
+        <div class="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100 flex justify-between num">
+          <span>Promised Amt:</span><b id="rcvKpiPromisedAmt" class="text-indigo-800">&#8377; 0.00</b>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTROLS & FILTER BAR -->
+    <div class="bg-white rounded-lg border border-slate-200 p-4 shadow-sm space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs items-end">
+        <div>
+          <label for="rcvAsOnDate" class="font-bold text-slate-600 uppercase tracking-wide block mb-1">Report As-On Date</label>
+          <input type="date" id="rcvAsOnDate" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num">
+        </div>
+        <div>
+          <label for="rcvMonth" class="font-bold text-slate-600 uppercase tracking-wide block mb-1">Reporting Month</label>
+          <input type="month" id="rcvMonth" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num">
+        </div>
+        <div>
+          <label for="rcvEntityFilter" class="font-bold text-slate-600 uppercase tracking-wide block mb-1">Company / Entity</label>
+          <select id="rcvEntityFilter" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-medium">
+            <option value="ALL">All Entities (Solaris + Agrocel)</option>
+            <option value="SOLARIS CHEMTECH">SOLARIS CHEMTECH</option>
+            <option value="AGROCEL INDUSTRIES PRIVATE LIMITED">AGROCEL INDUSTRIES PRIVATE LIMITED</option>
+          </select>
+        </div>
+        <div>
+          <label for="rcvStatusFilter" class="font-bold text-slate-600 uppercase tracking-wide block mb-1">Follow-up Status</label>
+          <select id="rcvStatusFilter" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-medium">
+            <option value="ALL">All Statuses</option>
+            <option value="DUE_OR_OVERDUE">Action Needed (Due / Overdue)</option>
+            <option value="Overdue / Escalate">Overdue / Escalate</option>
+            <option value="Follow-up Due">Follow-up Due</option>
+            <option value="Payment Promised">Payment Promised</option>
+            <option value="On Track">On Track</option>
+            <option value="Advance Available">Advance Available</option>
+            <option value="Dispute / Hold">Dispute / Hold</option>
+            <option value="Settled">Settled</option>
+          </select>
+        </div>
+        <div>
+          <label for="rcvUnitScale" class="font-bold text-slate-600 uppercase tracking-wide block mb-1">Amount Display Unit</label>
+          <select id="rcvUnitScale" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold">
+            <option value="INR">Exact Rupees (&#8377;)</option>
+            <option value="LAKHS">&#8377; in Lakhs</option>
+            <option value="CRORES">&#8377; in Crores</option>
+          </select>
+        </div>
+        <div>
+          <label for="rcvSearch" class="font-bold text-slate-600 uppercase tracking-wide block mb-1">Search Customer / Code / Bill</label>
+          <input type="search" id="rcvSearch" placeholder="Filter party, code, remark..." class="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5">
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100 text-[11.5px]">
+        <div class="flex flex-wrap items-center gap-3">
+          <span id="rcvRfidLiveBadge" class="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">RFID: Not loaded</span>
+          <span id="rcvLedgerLiveBadge" class="inline-flex items-center px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-semibold">PO &amp; PI Ledgers: 0 linked</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-700">
+            <input type="checkbox" id="rcvChkCompactCols" class="rounded border-slate-300 text-brand-900">
+            <span>Compact View (Hide Prior/Prev Unbilled &amp; Recon Cols)</span>
+          </label>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="rcvStorageStatus" class="text-slate-500 font-medium">Saved persistently in browser storage</span>
+          <button id="rcvBtnResetDefaults" type="button" class="text-[11px] text-red-700 hover:underline font-semibold">Reset to Default SALT Data</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN RECEIVABLES TABLE -->
+    <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-xs rcv-tbl" id="rcvMainTable">
+          <thead id="rcvTableHead"></thead>
+          <tbody id="rcvTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LEGEND & FORMULA REFERENCE -->
+    <div class="bg-slate-50 rounded-lg border border-slate-200 px-4 py-3 text-[11.5px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <b class="text-brand-900">Formula Reference (Matches SALT Sheet):</b>
+        <span class="mx-1.5">Billed Amt (M) = Billed Qty (L) &times; Rate (F)</span> &bull;
+        <span class="mx-1.5">Account O/S (O) = Opening Bal (I) + Billed Amt (M) &minus; Payment (J) &minus; TDS (K) + DN/CN (N)</span> &bull;
+        <span class="mx-1.5">Curr Unbilled Qty (T) = Total Disp (Z) &minus; Curr-Month Period Billed Qty</span> &bull;
+        <span class="mx-1.5">Total Exposure (X) = Account O/S (O) + Total Unbilled Amt (W)</span>
+      </div>
+      <div class="text-slate-500"><b>Sign Convention:</b> <span class="text-red-700 font-semibold">Positive (+)</span> = Receivable Due &nbsp;|&nbsp; <span class="text-emerald-700 font-semibold">Negative (&minus;)</span> = Advance / Credit Held</div>
+    </div>
+
+  </div>
+
+  <!-- MODAL: EDIT CUSTOMER / FINANCIALS / FOLLOW-UP / PAYMENTS / LINKED BILLS -->
+  <div id="rcvModalEdit" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm hidden">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-5xl w-full m-4 overflow-hidden flex flex-col max-h-[93vh]">
+      <div class="bg-brand-900 px-6 py-4 flex items-center justify-between text-white">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300 block" id="rcvModalSub">Customer Receivable &amp; Follow-up Control</span>
+          <h3 class="font-display font-bold text-xl tracking-wide uppercase" id="rcvModalTitle">Edit Party</h3>
+        </div>
+        <button id="rcvBtnCloseModal" type="button" class="text-slate-300 hover:text-white text-2xl font-bold leading-none px-2">&times;</button>
+      </div>
+
+      <!-- Modal Sub-Tabs -->
+      <div class="bg-slate-50 border-b border-slate-200 px-6 flex items-center gap-5 text-xs font-semibold">
+        <button type="button" data-rcv-mtab="followup" class="rcv-mtab py-2.5 border-b-2 border-brand-900 text-brand-900">1. Follow-up &amp; Payments</button>
+        <button type="button" data-rcv-mtab="financials" class="rcv-mtab py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800">2. Ledger, Billing &amp; Unbilled Figures</button>
+        <button type="button" data-rcv-mtab="autosync" class="rcv-mtab py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800">3. RFID &amp; PO/PI Ledger Mapping</button>
+      </div>
+
+      <form id="rcvEditForm" class="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-4 text-xs">
+        <input type="hidden" id="rcvEditId">
+
+        <!-- Live Calculation Banner inside Modal -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 border border-slate-200 rounded-lg p-3 num">
+          <div><span class="text-[10px] uppercase font-bold text-slate-500 block">SAP Billed Amt (M)</span><b id="rcvPrevM" class="text-sm text-slate-900">&#8377; 0.00</b></div>
+          <div><span class="text-[10px] uppercase font-bold text-slate-500 block">Account O/S (O)</span><b id="rcvPrevO" class="text-sm text-brand-900">&#8377; 0.00</b></div>
+          <div><span class="text-[10px] uppercase font-bold text-slate-500 block">Total Unbilled (W)</span><b id="rcvPrevW" class="text-sm text-amber-700">&#8377; 0.00</b></div>
+          <div><span class="text-[10px] uppercase font-bold text-slate-500 block">Total Exposure (X)</span><b id="rcvPrevX" class="text-sm text-red-700">&#8377; 0.00</b></div>
+        </div>
+
+        <!-- TAB 1: FOLLOW-UP & PAYMENTS -->
+        <div id="rcvMtabFollowup" class="space-y-4">
+          <div class="bg-purple-50/40 border border-purple-200 rounded-lg p-4 space-y-3">
+            <div class="font-bold uppercase tracking-wider text-purple-900 text-[11px] border-b border-purple-200 pb-1">Follow-up Status &amp; Schedule</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Follow-up Status</label>
+                <select id="rcvFStatus" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold">
+                  <option value="Advance Available">Advance Available</option>
+                  <option value="On Track">On Track</option>
+                  <option value="Follow-up Due">Follow-up Due</option>
+                  <option value="Payment Promised">Payment Promised</option>
+                  <option value="Overdue / Escalate">Overdue / Escalate</option>
+                  <option value="Dispute / Hold">Dispute / Hold</option>
+                  <option value="Settled">Settled</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Contact Person / Phone</label>
+                <input type="text" id="rcvFContact" placeholder="e.g. Accounts Head / +91-..." class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Last Follow-up Date</label>
+                <input type="date" id="rcvFLastDate" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Next Follow-up Date</label>
+                <input type="date" id="rcvFNextDate" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Promised Payment Date</label>
+                <input type="date" id="rcvFPromisedDate" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Promised Amount (&#8377;)</label>
+                <input type="number" id="rcvFPromisedAmt" step="0.01" min="0" placeholder="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num">
+              </div>
+              <div class="sm:col-span-3">
+                <label class="font-bold text-slate-700 block mb-1">Current Management Remarks (Shown on Table &amp; Excel)</label>
+                <input type="text" id="rcvFRemarks" placeholder="e.g. RTGS of Rs. 1.50 Cr committed by 22-Dec; LC documents submitted to bank" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5">
+              </div>
+            </div>
+          </div>
+
+          <!-- Add Quick Follow-up Log Entry -->
+          <div class="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+            <div class="font-bold uppercase tracking-wider text-brand-900 text-[11px] border-b border-slate-200 pb-1">Timestamped Follow-up History Log</div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end bg-slate-50 p-2.5 rounded border border-slate-200">
+              <div class="sm:col-span-2">
+                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Date</label>
+                <input type="date" id="rcvLogDate" class="w-full bg-white border border-slate-300 rounded px-2 py-1 num">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Mode</label>
+                <select id="rcvLogMode" class="w-full bg-white border border-slate-300 rounded px-2 py-1">
+                  <option>Phone Call</option>
+                  <option>Email</option>
+                  <option>WhatsApp</option>
+                  <option>Meeting</option>
+                  <option>Internal Note</option>
+                </select>
+              </div>
+              <div class="sm:col-span-6">
+                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Discussion / Update Note</label>
+                <input type="text" id="rcvLogNote" placeholder="Spoke with party regarding pending payment / advance top-up..." class="w-full bg-white border border-slate-300 rounded px-2 py-1">
+              </div>
+              <div class="sm:col-span-2">
+                <button type="button" id="rcvBtnAddLog" class="w-full px-3 py-1.5 rounded bg-brand-900 text-white font-semibold hover:bg-brand-800 transition">+ Log Update</button>
+              </div>
+            </div>
+            <div id="rcvLogList" class="space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar"></div>
+          </div>
+
+          <!-- Itemized Payment Receipts Log (Auto-sums into Column J) -->
+          <div class="bg-emerald-50/40 border border-emerald-200 rounded-lg p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-emerald-200 pb-1">
+              <span class="font-bold uppercase tracking-wider text-emerald-900 text-[11px]">Itemized Payment Receipts Log (Auto-sums into Payment Received Col J)</span>
+              <span class="text-xs font-bold text-emerald-800 num" id="rcvPayLogTotal">Total: &#8377; 0.00</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end bg-white p-2.5 rounded border border-emerald-200">
+              <div class="sm:col-span-2">
+                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Receipt Date</label>
+                <input type="date" id="rcvPayDate" class="w-full bg-white border border-slate-300 rounded px-2 py-1 num">
+              </div>
+              <div class="sm:col-span-3">
+                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Amount (&#8377;) *</label>
+                <input type="number" id="rcvPayAmt" step="0.01" placeholder="e.g. 5000000" class="w-full bg-white border border-slate-300 rounded px-2 py-1 font-semibold num">
+              </div>
+              <div class="sm:col-span-5">
+                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">UTR / Bank Ref / Remarks</label>
+                <input type="text" id="rcvPayRef" placeholder="e.g. RTGS Advance / UTR..." class="w-full bg-white border border-slate-300 rounded px-2 py-1">
+              </div>
+              <div class="sm:col-span-2">
+                <button type="button" id="rcvBtnAddPay" class="w-full px-3 py-1.5 rounded bg-emerald-700 text-white font-semibold hover:bg-emerald-800 transition">+ Add Receipt</button>
+              </div>
+            </div>
+            <div id="rcvPayList" class="space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: FINANCIALS & QUANTITIES -->
+        <div id="rcvMtabFinancials" class="space-y-4 hidden">
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
+            <div class="font-bold uppercase tracking-wider text-brand-900 text-[11px] border-b border-slate-200 pb-1">Customer Master &amp; Terms</div>
+            <div class="grid grid-cols-1 sm:grid-cols-6 gap-3">
+              <div class="sm:col-span-2">
+                <label class="font-bold text-slate-700 block mb-1">Entity / Company *</label>
+                <select id="rcvEntity" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold">
+                  <option value="SOLARIS CHEMTECH">SOLARIS CHEMTECH</option>
+                  <option value="AGROCEL INDUSTRIES PRIVATE LIMITED">AGROCEL INDUSTRIES PRIVATE LIMITED</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">SAP Customer Code *</label>
+                <input type="text" id="rcvCode" required placeholder="e.g. 10003765" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num">
+              </div>
+              <div class="sm:col-span-3">
+                <label class="font-bold text-slate-700 block mb-1">Customer Name *</label>
+                <input type="text" id="rcvName" required placeholder="Customer Name" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Credit Days (D)</label>
+                <input type="number" id="rcvCreditDays" min="0" value="1" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Credit Limit Label (E)</label>
+                <input type="text" id="rcvCreditLimit" placeholder="Rs.1 / Rs.25 Crore" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Rate / MT (&#8377;) (F)</label>
+                <input type="number" id="rcvRate" step="0.01" min="0" value="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-bold num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Segment</label>
+                <select id="rcvCategory" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5">
+                  <option value="Domestic">Domestic</option>
+                  <option value="Export">Export</option>
+                  <option value="Group">Group / Job Work</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="font-bold text-slate-700 block mb-1">Security Deposit-H (G) (&#8377;)</label>
+                <input type="number" id="rcvSecDep" step="0.01" value="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 num">
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-blue-50/40 border border-blue-200 rounded-lg p-4 space-y-3">
+            <div class="font-bold uppercase tracking-wider text-brand-900 text-[11px] border-b border-blue-200 pb-1">Account Ledger &amp; SAP Billing (Cols I &ndash; N)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Opening Ledger Bal (I) (&#8377;) <span class="text-slate-400 font-normal">(- = Advance)</span></label>
+                <input type="number" id="rcvOpenBal" step="0.01" value="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Payment Received (J) (&#8377;)</label>
+                <input type="number" id="rcvPayTotal" step="0.01" value="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">TDS (K) (&#8377;)</label>
+                <input type="number" id="rcvTds" step="0.01" value="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">SAP Billed Qty Total (L) (MT)</label>
+                <input type="number" id="rcvBilledQty" step="0.01" value="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Curr-Month Period Billed Qty (MT) <span class="text-slate-400 font-normal">(for T = Z &minus; this)</span></label>
+                <input type="number" id="rcvCurrMonthBilledQty" step="0.01" value="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Debit Note (+) / Credit Note (&minus;) (N) (&#8377;)</label>
+                <input type="number" id="rcvDnCn" step="0.01" value="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 num">
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-amber-50/40 border border-amber-200 rounded-lg p-4 space-y-3">
+            <div class="font-bold uppercase tracking-wider text-amber-900 text-[11px] border-b border-amber-200 pb-1">Unbilled Dispatches &amp; Reconciliation (Cols P &ndash; AC)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Prior Unbilled (P) (MT)</label>
+                <input type="number" id="rcvUnbilledPrior" step="0.01" value="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Prev Month Unbilled (R) (MT)</label>
+                <input type="number" id="rcvUnbilledPrev" step="0.01" value="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Total Dispatch Month (Z) (MT)</label>
+                <input type="number" id="rcvTotalDisp" step="0.01" value="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">Received at Port (AA) (MT)</label>
+                <input type="number" id="rcvPortRecv" step="0.01" value="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 num">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">SAP ZVR11 Qty (AC) (MT)</label>
+                <input type="number" id="rcvZvr11Qty" step="0.01" value="0" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 num">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: AUTO-SYNC MAPPING (RFID + PO/PI LEDGER) -->
+        <div id="rcvMtabAutosync" class="space-y-4 hidden">
+          <div class="bg-indigo-50/40 border border-indigo-200 rounded-lg p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-indigo-200 pb-1.5">
+              <span class="font-bold uppercase tracking-wider text-indigo-900 text-[11px]">Auto-Pull Mapping Rules (RFID Outward Report &amp; PO/PI Ledger)</span>
+              <button type="button" id="rcvBtnSyncOne" class="px-3 py-1 rounded bg-indigo-700 text-white font-semibold hover:bg-indigo-800 transition text-[11px]">Pull Live Figures Now</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">RFID Supplier Contains</label>
+                <input type="text" id="rcvMapSupplier" placeholder="Solaris / AGROCEL" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">RFID Plant</label>
+                <select id="rcvMapPlant" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                  <option value="All">All Plants</option>
+                  <option value="KHAVDA">KHAVDA</option>
+                  <option value="DHORDO">DHORDO</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">RFID Customer Contains</label>
+                <input type="text" id="rcvMapCust" placeholder="e.g. SRV SALT" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">RFID Item</label>
+                <select id="rcvMapItem" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+                  <option value="All">All Items</option>
+                  <option value="Raw">Raw Salt</option>
+                  <option value="Washed">Washed Salt</option>
+                  <option value="Fine">Fine Salt</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-bold text-slate-700 block mb-1">PO/PI Ledger Name Contains</label>
+                <input type="text" id="rcvMapLedger" placeholder="e.g. SRV / Ravray" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+              </div>
+            </div>
+            <div id="rcvSyncPreviewBox" class="bg-white border border-indigo-200 rounded-md p-3 text-[11.5px] space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <button type="button" id="rcvBtnDeleteParty" class="px-3.5 py-2 rounded border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 font-semibold hidden">Delete Party</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="rcvBtnCancelModal" class="px-4 py-2 rounded border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded bg-brand-900 text-white font-semibold hover:bg-brand-800 shadow">Save Changes</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <div id="busy"></div><div id="toast"></div>
 <script>/*!
 
@@ -2349,7 +2882,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         supplier: String(g(r, 'supplier') || '').trim(), inward, key, slip: String(slip).trim(), lr: String(g(r, 'transporter lr no') || '').trim(), plant: String(plant).trim().toUpperCase(),
         truck: String(g(r, 'vehicle no') || '').trim(), tare: first, gross: second, net, date: d, dateTs: d.getTime(),
         time: timeFrac(g(r, 'second time')), customer: String(g(r, 'customer') || '').trim(), transporterRaw: String(g(r, 'transporter') || '').trim(),
-        transporter: normTransporter(g(r, 'transporter')), item: String(g(r, 'item') || '').trim(), destination: String(g(r, 'destination') || '').trim()
+        transporter: normTransporter(g(r, 'transporter')), item: String(g(r, 'item') || '').trim(), destination: String(g(r, 'destination') || '').trim(), wbRemark: String(g(r, 'wb remarks') || '').trim()
       });
     }
     if (!recs.length) throw new Error('No dispatch rows found in the RFID report.');
@@ -2699,7 +3232,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       }
       const shown = hasR && !later; const diff = shown ? rcv - disp : NaN;
       if (later) remarks.push(ovrCycle ? `Assigned to ${ovrCycle.short} – after selected period, bills in that cycle` : `Received ${fmtDate(rcvDate)} – after selected period, bills in next cycle`);
-      rows.push({ sr: rows.length + 1, key: r.key, slip: r.slip, lr: r.lr, date: r.date, time: r.time, transporter: r.transporter, item: r.item, truckRFID: r.truck, truckRcv, truckCheck, tare: r.tare, gross: r.gross, netKg: r.net, dispMT: disp, rcvMT: shown ? rcv : null, diffMT: shown ? diff : null, diffPct: shown && disp ? diff / disp : null, status: statusFor(shown ? rcv : NaN, disp, thr, overrides[r.key] || (later ? 'Received Later' : undefined)), later, rcvMTActual: hasR ? rcv : null, rcvDateActual: hasR ? rcvDate : null, ref, rcvDate, billCycleOverride: ovrKey, billCycleOverrideObj: ovrCycle, remark: remarks.join('; '), incident: incHit ? { how: incHit.how, manual: !!incHit.manual, truckOrig: r.truck, truckRecv: incHit.inc.recvTruck, ticket: incHit.inc.ticket, text: incHit.inc.remark } : null, fileMT, fileDiffMT: cross && fileMT !== null && hasR ? fileMT - rcv : null, fileCheck });
+      rows.push({ sr: rows.length + 1, key: r.key, slip: r.slip, lr: r.lr, date: r.date, time: r.time, transporter: r.transporter, item: r.item, truckRFID: r.truck, truckRcv, truckCheck, tare: r.tare, gross: r.gross, netKg: r.net, dispMT: disp, rcvMT: shown ? rcv : null, diffMT: shown ? diff : null, diffPct: shown && disp ? diff / disp : null, status: statusFor(shown ? rcv : NaN, disp, thr, overrides[r.key] || (later ? 'Received Later' : undefined)), later, rcvMTActual: hasR ? rcv : null, rcvDateActual: hasR ? rcvDate : null, ref, rcvDate, billCycleOverride: ovrKey, billCycleOverrideObj: ovrCycle, wbRemark: r.wbRemark || '', remark: remarks.join('; '), incident: incHit ? { how: incHit.how, manual: !!incHit.manual, truckOrig: r.truck, truckRecv: incHit.inc.recvTruck, ticket: incHit.inc.ticket, text: incHit.inc.remark } : null, fileMT, fileDiffMT: cross && fileMT !== null && hasR ? fileMT - rcv : null, fileCheck });
     });
     const byKeyAll = rfid._byKey || (rfid._byKey = (() => { const m = new Map(); rfid.recs.forEach(r => m.set(r.key, r)); return m; })());
     const unrcvByTruck = new Map();
@@ -3726,12 +4259,47 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   const DAY = 86400000;
   const sheetSafe = (n) => String(n).replace(/[\\\/?*\[\]:]/g, ' ').trim().slice(0, 31);
 
+  // ---------- WB Remarks grade bifurcation (optional) ----------
+  const normRem = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+  function parseKeywords(str) {
+    return String(str || '').split(',').map(s => s.trim()).filter(Boolean).map(raw => ({ raw: raw.toUpperCase(), norm: normRem(raw) }));
+  }
+  function resolveGrade(row, meta) {
+    const item = String(row.item || 'Salt').trim();
+    const wbRem = String(row.wbRemark || '').trim();
+    const kws = parseKeywords(meta.wbRemarkKeywords);
+    if (kws.length) {
+      const rn = normRem(wbRem);
+      const hit = rn ? kws.find(k => k.norm && rn.includes(k.norm)) : null;
+      if (hit) return { key: `${item}||${hit.raw}`, item, grade: hit.raw, label: `${item} — ${hit.raw}`, shortLabel: hit.raw, isSub: true, order: 1 };
+      return { key: `${item}||__STD__`, item, grade: 'Standard', label: `${item} (Standard)`, shortLabel: item, isSub: false, order: 0 };
+    }
+    if (wbRem) {
+      const up = wbRem.toUpperCase();
+      return { key: `${item}||${up}`, item, grade: wbRem, label: `${item} — ${wbRem}`, shortLabel: wbRem, isSub: true, order: 1 };
+    }
+    return { key: `${item}||__STD__`, item, grade: 'Standard', label: `${item} (Standard)`, shortLabel: item, isSub: false, order: 0 };
+  }
+  function groupGrades(billRows, cycleKey) {
+    const map = new Map();
+    billRows.forEach(x => {
+      const g = x.gradeInfo; if (!g) return;
+      let o = map.get(g.key);
+      if (!o) { o = { key: g.key, item: g.item, grade: g.grade, label: g.label, shortLabel: g.shortLabel, isSub: g.isSub, order: g.order, bill: [], same: [] }; map.set(g.key, o); }
+      o.bill.push(x);
+      if (cycleKey && x.dispC && x.dispC.key === cycleKey) o.same.push(x);
+    });
+    const itemOrd = (it) => { const k = ['Washed Salt', 'Raw Salt', 'Fine Salt'].indexOf(it); return k < 0 ? 50 : k; };
+    return Array.from(map.values()).sort((a, b) => itemOrd(a.item) - itemOrd(b.item) || a.item.localeCompare(b.item) || a.order - b.order || a.label.localeCompare(b.label));
+  }
+
   // ---------- analysis ----------
   function analyse(res, meta) {
     const from = meta.from, to = meta.to, toT = to.getTime();
     const cycles = C.cyclesBetween(from, to).map(c => Object.assign({}, c, { effEnd: c.end.getTime() < toT ? c.end : to, inProgress: c.end.getTime() > toT }));
     const dispBasis = meta.basis === 'dispatch';
     const grace = !!meta.cycleGrace && !dispBasis;
+    const splitRem = !!meta.splitByWbRemark;
     const rows = res.rows.map(r => {
       const billable = r.rcvMT !== null;
       const rcvEff = r.rcvDateActual || (billable ? r.date : null);           // date on which the truck counts as received
@@ -3740,7 +4308,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if (r.billCycleOverrideObj && billable) billC = r.billCycleOverrideObj;
       else if (dispBasis && billable) billC = dispC;
       else if (grace && rcvEff && (rcvEff.getTime() - r.date.getTime() === DAY) && billC && billC.key !== dispC.key) billC = dispC;
-      return Object.assign({}, r, { billable, rcvEff, dispC, billC });
+      const gradeInfo = splitRem ? resolveGrade(r, meta) : null;
+      return Object.assign({}, r, { billable, rcvEff, dispC, billC, gradeInfo });
     });
     const carryAt = (r, e) => r.date.getTime() <= e.getTime() && (!r.rcvEff || r.rcvEff.getTime() > e.getTime());
     function pendingAt(r) {                                                      // cycle ends at which this truck was still not received
@@ -3759,10 +4328,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const same = bill.filter(r => r.dispC.key === c.key);
       const dispIn = rows.filter(r => r.dispC.key === c.key);
       const carry = rows.filter(r => carryAt(r, c.effEnd));
-      return { c, bill, same, dispIn, carry };
+      const grades = splitRem ? groupGrades(bill, c.key) : [];
+      return { c, bill, same, dispIn, carry, grades };
     });
+    const allBillable = perCycle.reduce((acc, p) => acc.concat(p.bill), []);
+    const gradeSummary = splitRem ? groupGrades(allBillable, null) : [];
     const carryList = rows.filter(r => !r.billable || r.billC.key !== r.dispC.key).map(r => Object.assign({}, r, { pend: pendingAt(r) }));
-    return { cycles, rows, perCycle, carryList, sum };
+    return { cycles, rows, perCycle, carryList, sum, splitRem, gradeSummary };
   }
 
   // ---------- helpers ----------
@@ -3793,11 +4365,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const H = ['Billing cycle (receipt date)', 'Cycle status', 'Invoice No', 'Trucks received (billable)', '…of which dispatched in same cycle', '…of which brought forward from earlier cycle', 'Dispatched Wt of received trucks (MT)', `Received Wt at ${ctx.agent} (MT)`, 'Transit loss (MT)', 'Loss %', 'Trucks dispatched in cycle', 'Dispatched in cycle (MT)', 'Carry-forward at cycle end (trucks)', 'Carry-forward at cycle end (MT)'];
     head(ws, 4, H, [34, 16, 18, 14, 16, 18, 18, 18, 14, 10, 14, 16, 16, 16]);
     const cMeta = ctx.cycleMeta || {};
-    let r = 5; const first = r;
+    let r = 5; const cycRows = [];
+    const SUB_GRADE_BG = 'FFF7FAFE', SUB_GRADE_ALT = 'FFFDF2E9';
     an.perCycle.forEach(p => {
       const dispMT = an.sum(p.bill, x => x.dispMT), rcvMT = an.sum(p.bill, x => x.rcvMT);
       const st = resolveCycleStatus(p, cMeta[p.c.key]);
       const gFill = st.released ? INV_GREEN : null;
+      cycRows.push(r);
       ws.set(r, 1, p.c.label, bs({ halign: 'left', bold: true, fill: gFill }));
       ws.set(r, 2, st.label, bs({ fill: gFill, wrap: true, valign: 'center' }));
       ws.set(r, 3, st.invNo || null, bs({ fill: gFill }));
@@ -3813,14 +4387,68 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       ws.set(r, 13, p.carry.length, bs({ numFmt: FMT.int, fill: p.carry.length ? AMBER : null }));
       ws.set(r, 14, C.round(an.sum(p.carry, x => x.dispMT), 3), bs({ numFmt: FMT.mt, fill: p.carry.length ? AMBER : null }));
       ws.height(r, st.released ? 42 : 24); r++;
+      if (an.splitRem && p.grades && p.grades.length) {
+        p.grades.forEach(g => {
+          const gDisp = an.sum(g.bill, x => x.dispMT), gRcv = an.sum(g.bill, x => x.rcvMT);
+          const sf = g.isSub ? SUB_GRADE_ALT : SUB_GRADE_BG;
+          const sg = (o) => bs(Object.assign({ fill: sf, italic: true, size: 9.5, color: g.isSub ? 'FF7F4000' : 'FF33415C' }, o || {}));
+          ws.set(r, 1, `    ↳ ${g.label}`, sg({ halign: 'left', bold: g.isSub }));
+          ws.set(r, 2, g.isSub ? g.grade : 'Standard', sg());
+          ws.set(r, 3, null, sg());
+          ws.set(r, 4, g.bill.length, sg({ numFmt: FMT.int, bold: true }));
+          ws.set(r, 5, g.same.length, sg({ numFmt: FMT.int }));
+          ws.set(r, 6, { f: `D${r}-E${r}`, v: g.bill.length - g.same.length }, sg({ numFmt: FMT.int }));
+          ws.set(r, 7, C.round(gDisp, 3), sg({ numFmt: FMT.mt }));
+          ws.set(r, 8, C.round(gRcv, 3), sg({ numFmt: FMT.mt, bold: true }));
+          ws.set(r, 9, { f: `G${r}-H${r}`, v: C.round(gDisp - gRcv, 3) }, sg({ numFmt: FMT.mt }));
+          ws.set(r, 10, { f: `IFERROR(I${r}/G${r},0)`, v: gDisp ? (gDisp - gRcv) / gDisp : 0 }, sg({ numFmt: FMT.pct }));
+          for (let c = 11; c <= 14; c++) ws.set(r, c, null, sg());
+          ws.height(r, 20); r++;
+        });
+      }
     });
-    const last = r - 1; const tb = (o) => bs(Object.assign({ bold: true, fill: GRAND, color: RED, size: 11 }, o || {}));
+    const sumMain = (L) => cycRows.length ? (cycRows.length === 1 ? `${L}${cycRows[0]}` : `SUM(${cycRows.map(x => L + x).join(',')})`) : '0';
+    const tb = (o) => bs(Object.assign({ bold: true, fill: GRAND, color: RED, size: 11 }, o || {}));
     ws.set(r, 1, 'Grand Total (billable in period)', tb({ halign: 'left' })); ws.set(r, 2, null, tb()); ws.set(r, 3, null, tb());
-    [4, 5, 6, 11].forEach(c => { const L = X.colLetter(c); ws.set(r, c, { f: `SUM(${L}${first}:${L}${last})`, v: an.perCycle.reduce((s, p) => s + (c === 4 ? p.bill.length : c === 5 ? p.same.length : c === 6 ? p.bill.length - p.same.length : p.dispIn.length), 0) }, tb({ numFmt: FMT.int })); });
-    [7, 8, 12].forEach(c => { const L = X.colLetter(c); ws.set(r, c, { f: `SUM(${L}${first}:${L}${last})`, v: C.round(an.perCycle.reduce((s, p) => s + (c === 7 ? an.sum(p.bill, x => x.dispMT) : c === 8 ? an.sum(p.bill, x => x.rcvMT) : an.sum(p.dispIn, x => x.dispMT)), 0), 3) }, tb({ numFmt: FMT.mt })); });
+    [4, 5, 6, 11].forEach(c => { const L = X.colLetter(c); ws.set(r, c, { f: sumMain(L), v: an.perCycle.reduce((s, p) => s + (c === 4 ? p.bill.length : c === 5 ? p.same.length : c === 6 ? p.bill.length - p.same.length : p.dispIn.length), 0) }, tb({ numFmt: FMT.int })); });
+    [7, 8, 12].forEach(c => { const L = X.colLetter(c); ws.set(r, c, { f: sumMain(L), v: C.round(an.perCycle.reduce((s, p) => s + (c === 7 ? an.sum(p.bill, x => x.dispMT) : c === 8 ? an.sum(p.bill, x => x.rcvMT) : an.sum(p.dispIn, x => x.dispMT)), 0), 3) }, tb({ numFmt: FMT.mt })); });
     const gD = an.perCycle.reduce((s, p) => s + an.sum(p.bill, x => x.dispMT), 0), gR = an.perCycle.reduce((s, p) => s + an.sum(p.bill, x => x.rcvMT), 0);
     ws.set(r, 9, { f: `G${r}-H${r}`, v: C.round(gD - gR, 3) }, tb({ numFmt: FMT.mt })); ws.set(r, 10, { f: `IFERROR(I${r}/G${r},0)`, v: gD ? (gD - gR) / gD : 0 }, tb({ numFmt: FMT.pct }));
     ws.set(r, 13, null, tb()); ws.set(r, 14, null, tb()); ws.height(r, 24);
+    if (an.splitRem && an.gradeSummary && an.gradeSummary.length) {
+      r += 2;
+      ws.set(r, 1, 'PRODUCT / GRADE SUMMARY (Bifurcated by RFID WB Remarks — Billable in Period)', { font: A, size: 11, bold: true, color: NAVY });
+      ws.height(r, 22); r++;
+      const gH = ['Sr. No.', 'Billed To', 'Product Type / Grade', 'From', 'Trips', 'Dispatched Qty (MT)', `Received Qty at ${ctx.agent} (MT)`, 'Transit Loss (MT)', 'Loss %'];
+      gH.forEach((h, i) => ws.set(r, i + 1, h, { bold: true, color: WHITE, fill: TEAL, halign: 'center', valign: 'center', wrap: true, border: 'thin', borderColor: GRID, font: A, size: 10 }));
+      ws.height(r, 28); r++;
+      const gsFirst = r;
+      an.gradeSummary.forEach((g, idx) => {
+        const gDisp = an.sum(g.bill, x => x.dispMT), gRcv = an.sum(g.bill, x => x.rcvMT);
+        const bg = g.isSub ? SUB_GRADE_ALT : (idx % 2 ? BAND : null);
+        const gb = (o) => bs(Object.assign({ fill: bg }, o || {}));
+        ws.set(r, 1, idx + 1, gb());
+        ws.set(r, 2, ctx.customerShort.toUpperCase(), gb({ halign: 'left' }));
+        ws.set(r, 3, g.label.toUpperCase(), gb({ halign: 'left', bold: g.isSub, color: g.isSub ? 'FF7F4000' : NAVY }));
+        ws.set(r, 4, ctx.plantLabel.toUpperCase(), gb());
+        ws.set(r, 5, g.bill.length, gb({ numFmt: FMT.int, bold: true }));
+        ws.set(r, 6, C.round(gDisp, 3), gb({ numFmt: FMT.mt }));
+        ws.set(r, 7, C.round(gRcv, 3), gb({ numFmt: FMT.mt, bold: true }));
+        ws.set(r, 8, { f: `F${r}-G${r}`, v: C.round(gDisp - gRcv, 3) }, gb({ numFmt: FMT.mt, fill: LIGHT }));
+        ws.set(r, 9, { f: `IFERROR(H${r}/F${r},0)`, v: gDisp ? (gDisp - gRcv) / gDisp : 0 }, gb({ numFmt: FMT.pct, fill: LIGHT }));
+        ws.height(r, 22); r++;
+      });
+      const gsLast = r - 1;
+      const gtb = (o) => bs(Object.assign({ bold: true, fill: GRAND, color: RED, size: 10.5 }, o || {}));
+      ws.set(r, 1, 'TOTAL', gtb({ halign: 'left' }));
+      for (let c = 2; c <= 4; c++) ws.set(r, c, null, gtb());
+      ws.set(r, 5, { f: `SUM(E${gsFirst}:E${gsLast})`, v: an.gradeSummary.reduce((s, g) => s + g.bill.length, 0) }, gtb({ numFmt: FMT.int }));
+      ws.set(r, 6, { f: `SUM(F${gsFirst}:F${gsLast})`, v: C.round(gD, 3) }, gtb({ numFmt: FMT.mt }));
+      ws.set(r, 7, { f: `SUM(G${gsFirst}:G${gsLast})`, v: C.round(gR, 3) }, gtb({ numFmt: FMT.mt }));
+      ws.set(r, 8, { f: `F${r}-G${r}`, v: C.round(gD - gR, 3) }, gtb({ numFmt: FMT.mt }));
+      ws.set(r, 9, { f: `IFERROR(H${r}/F${r},0)`, v: gD ? (gD - gR) / gD : 0 }, gtb({ numFmt: FMT.pct }));
+      ws.height(r, 24);
+    }
     const notes = [
       'How to read this sheet',
       '•  A truck is billable in the cycle in which it is RECEIVED at the customer (receipt date), not the cycle in which it was dispatched.',
@@ -3886,7 +4514,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       ws.set(r, 5, x.transporter, b({ halign: 'left' })); ws.set(r, 6, x.truckRFID, b({ bold: isAutoCross })); ws.set(r, 7, x.truckRcv || null, b({ bold: isAutoCross })); ws.set(r, 8, chkLabel, b(chkStyle));
       ws.set(r, 9, C.round(x.dispMT, 3), b({ numFmt: FMT.mt })); ws.set(r, 10, C.round(x.rcvMT, 3), b({ numFmt: FMT.mt }));
       ws.set(r, 11, { f: `J${r}-I${r}`, v: C.round(x.rcvMT - x.dispMT, 3) }, b({ numFmt: FMT.diff })); ws.set(r, 12, { f: `IFERROR(K${r}/I${r},0)`, v: x.dispMT ? (x.rcvMT - x.dispMT) / x.dispMT : 0 }, b({ numFmt: FMT.pct }));
-      ws.set(r, 13, x.status, b()); ws.set(r, 14, x.dispC.short, b({ halign: 'left' })); ws.set(r, 15, bf ? 'Yes' : 'No', b({ fill: (isAutoCross || isManCross) ? band : (bf ? AMBER : band) })); ws.set(r, 16, x.remark || null, b(remStyle));
+      const wbRemTxt = (ctx.splitByWbRemark && x.wbRemark) ? String(x.wbRemark).trim() : '';
+      const fullRem = wbRemTxt && x.remark ? `${wbRemTxt} | ${x.remark}` : (wbRemTxt || x.remark || null);
+      ws.set(r, 13, x.status, b()); ws.set(r, 14, x.dispC.short, b({ halign: 'left' })); ws.set(r, 15, bf ? 'Yes' : 'No', b({ fill: (isAutoCross || isManCross) ? band : (bf ? AMBER : band) })); ws.set(r, 16, fullRem, b(remStyle));
     });
     const nAuto = list.filter(x => x.incident && !x.incident.manual).length;
     const nMan = list.filter(x => x.incident && x.incident.manual).length;
@@ -3982,10 +4612,36 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   const S = {
     rfid: null, rfidName: '', plant: '', from: null, to: null, items: [], allItems: [], selected: new Set(), cust: {}, results: {},
     active: null, filter: 'all', search: '', transporter: '', sort: { k: 'date', dir: 1 }, page: 0,
-    settings: Object.assign({ thresholdPct: 1, transporterSheets: true, includeSource: true, splitTransporters: false, plantLabel: {}, basis: 'receipt', cycleGrace: false }, lsGet('recon.settings', {})),
+    settings: Object.assign({ thresholdPct: 1, transporterSheets: true, includeSource: true, splitTransporters: false, plantLabel: {}, basis: 'receipt', cycleGrace: false, splitByWbRemark: false, wbRemarkKeywords: 'SECOND GRADE, DE-ICING GRADE' }, lsGet('recon.settings', {})),
     overrides: lsGet('recon.overrides', {}), crossMap: lsGet('recon.crossMap', {}), cycleMeta: lsGet('recon.cycleMeta', {}), billCycleOverride: lsGet('recon.billCycleOverride', {}), busy: ''
   };
   const saveSettings = () => lsSet('recon.settings', S.settings);
+  // Plant-scoped composite key so customers common to Dhordo & Khavda (different SAP codes / Solaris vs Agrocel) stay 100% separate
+  const custKey = (customer, plant) => `${plant || S.plant || ''}||${customer}`;
+  const getCust = (customer, create) => {
+    const k = custKey(customer);
+    if (!S.cust[k] && create) S.cust[k] = { agent: C.agentFromCustomer(customer) || C.customerShort(customer), parts: [], incParts: [] };
+    return S.cust[k];
+  };
+  const isMultiPlantCustomer = (customer) => {
+    if (!S.rfid || !S.rfid.recs) return false;
+    const ps = new Set();
+    for (let i = 0; i < S.rfid.recs.length; i++) {
+      if (S.rfid.recs[i].customer === customer) { ps.add(S.rfid.recs[i].plant); if (ps.size > 1) return true; }
+    }
+    return false;
+  };
+  const getCycleMeta = (customer, create) => {
+    const k = custKey(customer);
+    if (!S.cycleMeta[k] && S.cycleMeta[customer] && !isMultiPlantCustomer(customer)) {
+      // Safe one-time migration for single-plant customers; multi-plant customers stay strictly separated per plant
+      S.cycleMeta[k] = S.cycleMeta[customer];
+      delete S.cycleMeta[customer];
+      lsSet('recon.cycleMeta', S.cycleMeta);
+    }
+    if (!S.cycleMeta[k] && create) S.cycleMeta[k] = {};
+    return S.cycleMeta[k] || {};
+  };
 
   // ---------- file helpers ----------
   async function readFileRows(file) {
@@ -4014,11 +4670,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function refreshCustomers(selectAll) {
     S.custList = C.listCustomers(S.rfid, filt()); const names = new Set(S.custList.map(c => c.customer));
     if (selectAll) S.selected = new Set(names); else S.selected = new Set(Array.from(S.selected).filter(n => names.has(n)));
-    S.custList.forEach(c => { if (!S.cust[c.customer]) S.cust[c.customer] = { agent: C.agentFromCustomer(c.customer) || C.customerShort(c.customer) }; });
+    S.custList.forEach(c => { getCust(c.customer, true); });
   }
 
   // ---------- receipts ----------
-  const storedMap = (customer) => lsGet('recon.map.' + customer, null);
+  const storedMap = (customer) => lsGet('recon.map.' + custKey(customer), null) || lsGet('recon.map.' + customer, null);
   // Several files (e.g. one per day) can be loaded for one customer; they are collated into a single receipt set.
   // Crossing / accident reports (customer's OTHER_TYPE register) can be dropped together with the daily receipt files - they are detected and
   // routed to the incident list instead of the normal receipts (forceInc = the dedicated drop box, no detection).
@@ -4027,7 +4683,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (!files.length) { toast('Please choose .xlsx or .csv receipt files.', 'err'); return; }
     files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     try {
-      const cs = S.cust[customer] || (S.cust[customer] = {});
+      const cs = getCust(customer, true);
       const keep = append && cs.parts ? cs.parts.slice() : []; const parts = keep.slice(); let added = 0, dupFiles = 0; const incNew = [];
       for (const file of files) {
         if (parts.some(p => p.name === file.name && p.size === file.size) || (cs.incParts || []).some(p => p.name === file.name && p.size === file.size) || incNew.some(p => p.name === file.name && p.size === file.size)) { dupFiles++; continue; }
@@ -4050,18 +4706,18 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     } catch (e) { console.error(e); toast(e.message, 'err'); } finally { setBusy(''); }
   }
   function removeIncidentFile(customer, idx) {
-    const cs = S.cust[customer]; if (!cs || !cs.incParts) return; cs.incParts.splice(idx, 1);
+    const cs = getCust(customer); if (!cs || !cs.incParts) return; cs.incParts.splice(idx, 1);
     if (!cs.incParts.length) { delete cs.incParts; cs.incidents = null; } else cs.incidents = C.combineIncidents(cs.incParts);
     recalc(); renderAll();
   }
   function removeReceiptFile(customer, idx) {
-    const cs = S.cust[customer]; if (!cs || !cs.parts) return; cs.parts.splice(idx, 1);
+    const cs = getCust(customer); if (!cs || !cs.parts) return; cs.parts.splice(idx, 1);
     if (!cs.parts.length) { delete cs.parts; delete cs.receipts; delete cs.det; delete cs.rows; delete cs.wb; cs.file = ''; }
     else { cs.wb = cs.parts[0].wb; cs.sheetName = cs.parts[0].sheetName; cs.rows = cs.parts[0].rows; rebuildReceipt(customer); }
     recalc(); renderAll();
   }
   async function applyMapping(customer, saved) {
-    const cs = S.cust[customer]; let ovr = {};
+    const cs = getCust(customer); let ovr = {};
     const det0 = C.detectReceipt(cs.rows, {}, S.rfidKeys);
     if (saved && saved.h) { // saved header names -> indexes
       const idx = (name) => name ? det0.headers.findIndex(h => h === name) : -1;
@@ -4071,7 +4727,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     cs.ovr = ovr; rebuildReceipt(customer);
   }
   function rebuildReceipt(customer) {
-    const cs = S.cust[customer];
+    const cs = getCust(customer);
     cs.det = C.detectReceipt(cs.parts[0].rows, cs.ovr || {}, S.rfidKeys);
     cs.parts.forEach((p, i) => {
       let det = cs.det;
@@ -4088,15 +4744,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (!cs.receipts.recs.length) toast('No weighment slip numbers (like KHV-2627-96607) found in ' + cs.file + '. Use "Edit columns" to point at the right column.', 'err');
   }
   function saveMapping(customer) {
-    const cs = S.cust[customer], h = {}; ['slip', 'truck', 'date', 'qty', 'ref'].forEach(k => { const i = cs.det.cols[k]; if (i >= 0) h[k] = cs.det.headers[i]; });
-    lsSet('recon.map.' + customer, { h, unit: cs.det.unit });
+    const cs = getCust(customer), h = {}; ['slip', 'truck', 'date', 'qty', 'ref'].forEach(k => { const i = cs.det.cols[k]; if (i >= 0) h[k] = cs.det.headers[i]; });
+    lsSet('recon.map.' + custKey(customer), { h, unit: cs.det.unit });
   }
 
   // ---------- receipt source mode ----------
   // 'rfid' = inward weighment already inside the RFID report; 'file' = customer file; 'both' = RFID inward + customer file cross-check
   function inwardInfo(customer) { const lc = (S.custList || []).find(c => c.customer === customer); return lc ? { n: lc.n, inw: lc.inw, has: lc.n > 0 && lc.inw / lc.n >= 0.5 } : { n: 0, inw: 0, has: false }; }
   function effMode(customer) {
-    const cs = S.cust[customer] || {}, ii = inwardInfo(customer); let m = cs.mode;
+    const cs = getCust(customer) || {}, ii = inwardInfo(customer); let m = cs.mode;
     if (!ii.has) m = 'file'; else if (!m) m = cs.receipts ? 'both' : 'rfid';
     if ((m === 'file' || m === 'both') && !(cs.receipts && cs.receipts.recs.length)) m = ii.has ? 'rfid' : null;
     return m;
@@ -4104,7 +4760,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   // ---------- reconcile ----------
   function recalc() {
     S.results = {}; if (!S.rfid) return;
-    S.selected.forEach(c => { const cs = S.cust[c]; const m = effMode(c); if (m) S.results[c] = C.reconcileCustomer(S.rfid, filt(), c, cs && cs.receipts, { thresholdPct: S.settings.thresholdPct, overrides: S.overrides, mode: m, incidents: cs && cs.incidents, manualMatches: S.crossMap, billCycleOverrides: S.billCycleOverride, cycleGrace: !!S.settings.cycleGrace }); });
+    S.selected.forEach(c => { const cs = getCust(c); const m = effMode(c); if (m) S.results[c] = C.reconcileCustomer(S.rfid, filt(), c, cs && cs.receipts, { thresholdPct: S.settings.thresholdPct, overrides: S.overrides, mode: m, incidents: cs && cs.incidents, manualMatches: S.crossMap, billCycleOverrides: S.billCycleOverride, cycleGrace: !!S.settings.cycleGrace }); });
     const keys = Object.keys(S.results); if (!keys.includes(S.active)) S.active = keys[0] || null; S.page = 0; S.filter = 'all'; S.transporter = '';
   }
   function applyOverrides() { const r = S.results[S.active]; if (r) C.recompute(r, { thresholdPct: S.settings.thresholdPct, overrides: S.overrides }); }
@@ -4112,7 +4768,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   // ---------- render: sidebar ----------
   function cycleChoices() {
     if (!S.rfid) return []; let mx = S.rfid.maxDate.getTime();
-    Object.values(S.cust).forEach(c => { if (c && c.receipts && c.receipts.maxDate) mx = Math.max(mx, c.receipts.maxDate.getTime()); });
+    Object.entries(S.cust).forEach(([k, c]) => { if (k.startsWith(S.plant + '||') && c && c.receipts && c.receipts.maxDate) mx = Math.max(mx, c.receipts.maxDate.getTime()); });
     return C.cyclesBetween(S.rfid.minDate, new Date(mx)).reverse();
   }
   function fileCard(customer, cs, rc, d) {
@@ -4151,7 +4807,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       h += `<section class="card"><h2><span class="n">3</span>Customers &amp; receipt files</h2>`;
       if (!S.custList.length) h += `<p class="hint">No dispatches in this plant / period.</p>`;
       S.custList.forEach(c => {
-        const cs = S.cust[c.customer] || {}; const sel = S.selected.has(c.customer); const d = cs.det, rc = cs.receipts;
+        const cs = getCust(c.customer) || {}; const sel = S.selected.has(c.customer); const d = cs.det, rc = cs.receipts;
         h += `<div class="cust ${sel ? 'sel' : ''}"><label class="ctop"><input type="checkbox" data-cust="${esc(c.customer)}" ${sel ? 'checked' : ''}><span class="cname">${esc(C.customerShort(c.customer))}${C.agentFromCustomer(c.customer) ? `<small>via ${esc(C.agentFromCustomer(c.customer))}</small>` : ''}</span><span class="cnt">${nf0.format(c.n)} trips<br>${nf0.format(Math.round(c.mt))} MT</span></label>`;
         if (sel) {
           const ii = inwardInfo(c.customer), m = effMode(c.customer);
@@ -4169,7 +4825,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       h += `<section class="card"><h2><span class="n">4</span>Excel export options</h2>
         <label class="chk"><input type="checkbox" id="o-ts" ${S.settings.transporterSheets ? 'checked' : ''}> One sheet per transporter inside the workbook</label>
         <label class="chk"><input type="checkbox" id="o-split" ${S.settings.splitTransporters ? 'checked' : ''}> Also create a separate Excel file for each transporter</label>
-        <label class="chk"><input type="checkbox" id="o-src" ${S.settings.includeSource ? 'checked' : ''}> Include source data sheets (RFID rows &amp; receipts)</label></section>`;
+        <label class="chk"><input type="checkbox" id="o-src" ${S.settings.includeSource ? 'checked' : ''}> Include source data sheets (RFID rows &amp; receipts)</label>
+        <label class="chk" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)"><input type="checkbox" id="o-wbrem" ${S.settings.splitByWbRemark ? 'checked' : ''}> <span>Bifurcate Billing by <b>RFID WB Remarks</b> <small style="color:var(--mut)">(temp. grade split + pull WB Remarks into Billable Trucks)</small></span></label>
+        ${S.settings.splitByWbRemark ? `<label class="fld" style="margin:4px 0 0 22px;font-size:11.5px">Grade keywords (comma-separated; blank = all non-empty WB Remarks)<input id="o-wbkw" value="${esc(S.settings.wbRemarkKeywords || '')}" placeholder="e.g. SECOND GRADE, DE-ICING GRADE"></label>` : ''}</section>`;
     }
     el.innerHTML = h; bindSidebar();
   }
@@ -4196,18 +4854,20 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     document.querySelectorAll('[name=basis]').forEach(r => r.onchange = () => { S.settings.basis = r.value; saveSettings(); rerun(false); });
     const og = $('#o-grace'); if (og) og.onchange = e => { S.settings.cycleGrace = e.target.checked; saveSettings(); rerun(false); };
     const cy = $('#cyc'); if (cy) cy.onchange = e => { const c = cycleChoices().find(x => x.key === e.target.value); if (c) { S.from = c.start; S.to = c.end; rerun(false); } };
-    document.querySelectorAll('[data-mode]').forEach(sel => sel.onchange = () => { S.cust[sel.dataset.mode].mode = sel.value; recalc(); renderAll(); });
+    document.querySelectorAll('[data-mode]').forEach(sel => sel.onchange = () => { getCust(sel.dataset.mode, true).mode = sel.value; recalc(); renderAll(); });
     document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openMapping(b.dataset.edit));
     document.querySelectorAll('[data-dlcoll]').forEach(b => b.onclick = () => exportCollatedReceipts(b.dataset.dlcoll));
     document.querySelectorAll('[data-dlinc]').forEach(b => b.onclick = () => exportCollatedIncidents(b.dataset.dlinc));
     $('#o-ts').onchange = e => { S.settings.transporterSheets = e.target.checked; saveSettings(); };
     $('#o-split').onchange = e => { S.settings.splitTransporters = e.target.checked; saveSettings(); };
     $('#o-src').onchange = e => { S.settings.includeSource = e.target.checked; saveSettings(); };
+    const ow = $('#o-wbrem'); if (ow) ow.onchange = e => { S.settings.splitByWbRemark = e.target.checked; saveSettings(); renderAll(); };
+    const okw = $('#o-wbkw'); if (okw) okw.onchange = e => { S.settings.wbRemarkKeywords = e.target.value.trim(); saveSettings(); renderResults(); };
   }
 
   // ---------- mapping dialog ----------
   async function openMapping(customer) {
-    const cs = S.cust[customer]; const dlg = $('#dlg'); const d = cs.det; const colOpt = (sel, allowNone) => `${allowNone ? `<option value="-1" ${sel < 0 ? 'selected' : ''}>— none —</option>` : ''}${d.headers.map((h, i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${X.colLetter(i + 1)} · ${esc(h || '(blank)')}</option>`).join('')}`;
+    const cs = getCust(customer); const dlg = $('#dlg'); const d = cs.det; const colOpt = (sel, allowNone) => `${allowNone ? `<option value="-1" ${sel < 0 ? 'selected' : ''}>— none —</option>` : ''}${d.headers.map((h, i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${X.colLetter(i + 1)} · ${esc(h || '(blank)')}</option>`).join('')}`;
     dlg.innerHTML = `<form method="dialog" class="dlgbox"><h3>Receipt file columns – ${esc(C.customerShort(customer))}</h3>
       <p class="hint">Detected automatically from the contents. Change only if something looks wrong; your choice is remembered for this customer.</p>
       ${cs.parts && cs.parts.length > 1 ? `<p class="hint">Showing the first file (${esc(cs.parts[0].name)}). The same columns are picked by header name in the other ${cs.parts.length - 1} file(s).</p>` : ''}
@@ -4245,8 +4905,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     el.innerHTML = h; bindResults();
   }
   function renderCustomer(res) {
-    const s = res.stats, cs = S.cust[res.customer]; const agent = cs.agent;
-    let h = `<div class="chead"><div><h2>${esc(C.customerShort(res.customer))}</h2><p>${esc(C.customerShort(S.plant))} → ${esc(res.rows[0] ? S.rfid.recs.find(r => r.key === res.rows[0].key).destination : '')} · ${res.basis === 'receipt' ? 'received ' : 'dispatched '}${C.fmtDate(S.from)} to ${C.fmtDate(S.to)} · ${res.mode === 'rfid' ? 'receipts from <b>RFID inward weighment</b>' : res.mode === 'both' ? 'receipts from <b>RFID inward</b>, cross-checked with <b>' + esc(cs.file) + '</b>' : 'receipts from <b>' + esc(cs.file) + '</b>'}</p></div>
+    const s = res.stats, cs = getCust(res.customer, true); const agent = cs.agent;
+    let h = `<div class="chead"><div><h2>${esc(C.customerShort(res.customer))} <span style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:#EEF2F8;color:#1F3864;vertical-align:middle">${esc(C.customerShort(S.plant))}${res.supplier ? ' · ' + esc(C.customerShort(res.supplier)) : ''}</span></h2><p>${esc(C.customerShort(S.plant))} → ${esc(res.rows[0] ? S.rfid.recs.find(r => r.key === res.rows[0].key).destination : '')} · ${res.basis === 'receipt' ? 'received ' : 'dispatched '}${C.fmtDate(S.from)} to ${C.fmtDate(S.to)} · ${res.mode === 'rfid' ? 'receipts from <b>RFID inward weighment</b>' : res.mode === 'both' ? 'receipts from <b>RFID inward</b>, cross-checked with <b>' + esc(cs.file) + '</b>' : 'receipts from <b>' + esc(cs.file) + '</b>'}</p></div>
       <div class="chead-r"><label class="fld inl">Receiver name<input id="agent" value="${esc(agent)}"></label><button class="btn-bill" id="exp-bill-one" title="Billing on receipt date (1-10 / 11-20 / 21-month end) with carry-forward truck list for this customer">Billing Cycle Excel</button><button class="btn-cycle" id="exp-cycle-one" title="Download 10-day billing cycle Daily Dispatch & Receipt Excel for this customer">Daily Cycle Excel</button><button class="primary" id="exp-one">Download Excel</button></div></div>`;
     const matched = res.rows.filter(r => r.rcvMT !== null).length, recTotal = cs.receipts ? cs.receipts.recs.length : 0;
     if (res.mode !== 'rfid' && res.basis !== 'receipt' && matched < recTotal * 0.5 && recTotal > 0) h += `<div class="note warn">Only ${nf0.format(matched)} of ${nf0.format(recTotal)} receipts matched the selected dispatches. Check the date range, plant, or the column mapping (Edit columns).</div>`;
@@ -4273,7 +4933,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     // billing cycle invoices & status (persisted in browser storage, exported to Billing Cycle Excel)
     const cycs = C.cyclesBetween(S.from, S.to);
     if (cycs.length) {
-      const cmCust = S.cycleMeta[res.customer] || {};
+      const cmCust = getCycleMeta(res.customer);
       const anPrev = BillingCycleExport.analyse(res, metaFor(res.customer, res));
       h += `<div class="card" style="margin-bottom:12px"><h3>Billing cycles, status &amp; Invoice No. <small class="hint">saved automatically in browser storage &amp; exported to “Cycle Summary” in Billing Cycle Excel</small></h3><div class="scroll"><table class="grid"><thead><tr><th>Billing cycle (receipt date)</th><th>Cycle status</th><th>Invoice No</th><th class="r">Billable trucks</th><th class="r">Received MT</th></tr></thead><tbody>`;
       anPrev.perCycle.forEach(p => {
@@ -4282,6 +4942,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         const autoTxt = inv.trim() ? 'Closed · Invoice Released' : (p.bill.length === 0 && p.dispIn.length === 0 ? 'Pending' : (p.c.inProgress ? 'Ongoing' : 'Closed'));
         const rcvMT = anPrev.sum(p.bill, x => x.rcvMT);
         h += `<tr class="${isRel ? 'crel' : ''}"><td><b>${esc(p.c.label)}</b></td><td><select class="cstat" data-cstat="${esc(p.c.key)}"><option value="" ${!ovr ? 'selected' : ''}>Auto (${esc(autoTxt)})</option>${['Closed - Invoice Released', 'Closed', 'Ongoing', 'Pending'].map(o => `<option value="${esc(o)}" ${ovr === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></td><td><input type="text" class="cinv" data-cinv="${esc(p.c.key)}" value="${esc(inv)}" placeholder="e.g. 2615000708"></td><td class="r"><b>${p.bill.length ? nf0.format(p.bill.length) : '—'}</b></td><td class="r">${rcvMT ? nf2.format(rcvMT) : '—'}</td></tr>`;
+        if (anPrev.splitRem && p.grades && p.grades.length) {
+          p.grades.forEach(g => {
+            const gRcv = anPrev.sum(g.bill, x => x.rcvMT);
+            h += `<tr style="background:${g.isSub ? '#FFF7EE' : '#F7FAFE'};font-size:11.5px;color:${g.isSub ? '#7F4000' : '#475569'}"><td style="padding-left:24px">↳ ${g.isSub ? '<b>' + esc(g.label) + '</b>' : esc(g.label)}</td><td>${esc(g.isSub ? g.grade : 'Standard')}</td><td></td><td class="r"><b>${nf0.format(g.bill.length)}</b></td><td class="r"><b>${nf2.format(gRcv)}</b></td></tr>`;
+          });
+        }
       });
       h += `</tbody></table></div>`;
       const activeOvs = Object.keys(S.billCycleOverride).filter(k => {
@@ -4365,7 +5031,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     document.querySelectorAll('[data-tr]').forEach(r => r.onclick = (e) => { if (e.target.closest('[data-dl-tr]')) return; S.transporter = S.transporter === r.dataset.tr ? '' : r.dataset.tr; S.page = 0; renderResults(); });
     document.querySelectorAll('[data-dl-tr]').forEach(b => b.onclick = () => exportCustomer(S.active, { onlyTransporter: b.dataset.dlTr }));
     $('#q').oninput = e => { S.search = e.target.value; S.page = 0; renderTrips(); };
-    $('#agent').onchange = e => { S.cust[S.active].agent = e.target.value.trim() || 'Receiver'; renderResults(); };
+    $('#agent').onchange = e => { getCust(S.active, true).agent = e.target.value.trim() || 'Receiver'; renderResults(); };
     $('#exp-one').onclick = () => exportCustomer(S.active);
     $('#exp-all').onclick = exportAll;
     $('#exp-cycle-one').onclick = () => exportCycleCustomer(S.active);
@@ -4389,7 +5055,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     };
     document.querySelectorAll('input.cinv').forEach(inp => inp.onchange = () => {
       const ck = inp.dataset.cinv, v = inp.value.trim();
-      const cm = S.cycleMeta[S.active] || (S.cycleMeta[S.active] = {});
+      const cm = getCycleMeta(S.active, true);
       const entry = cm[ck] || (cm[ck] = {});
       if (v) entry.invoiceNo = v; else delete entry.invoiceNo;
       if (!entry.invoiceNo && !entry.status) delete cm[ck];
@@ -4399,7 +5065,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     });
     document.querySelectorAll('select.cstat').forEach(sel => sel.onchange = () => {
       const ck = sel.dataset.cstat, v = sel.value;
-      const cm = S.cycleMeta[S.active] || (S.cycleMeta[S.active] = {});
+      const cm = getCycleMeta(S.active, true);
       const entry = cm[ck] || (cm[ck] = {});
       if (v) entry.status = v; else delete entry.status;
       if (!entry.invoiceNo && !entry.status) delete cm[ck];
@@ -4444,10 +5110,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function download(name, bytes, mime) { const b = new Blob([bytes], { type: mime }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }
   const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   function metaFor(customer, resIn) {
-    const res = resIn || S.results[customer], cs = S.cust[customer]; const items = Array.from(new Set(res.rows.map(r => r.item))).join(' / ') || 'Salt';
+    const res = resIn || S.results[customer], cs = getCust(customer, true); const items = Array.from(new Set(res.rows.map(r => r.item))).join(' / ') || 'Salt';
     const dest = (res.rows.length && S.rfid.recs.find(r => r.key === res.rows[0].key).destination) || 'Kandla Port';
     const rowKeys = new Set(res.rows.map(r => r.key));
-    return { plantLabel: S.settings.plantLabel[S.plant] || C.customerShort(S.plant), destination: dest, itemLabel: items, from: S.from, to: S.to, agent: cs.agent, thresholdPct: S.settings.thresholdPct, basis: S.settings.basis, cycleGrace: !!S.settings.cycleGrace, cycleMeta: S.cycleMeta[customer] || {}, receipts: res.mode === 'rfid' ? null : cs.receipts, rfidRows: S.rfid.recs.filter(r => rowKeys.has(r.key)) };
+    return { plantLabel: S.settings.plantLabel[S.plant] || C.customerShort(S.plant), destination: dest, itemLabel: items, from: S.from, to: S.to, agent: cs.agent, thresholdPct: S.settings.thresholdPct, basis: S.settings.basis, cycleGrace: !!S.settings.cycleGrace, splitByWbRemark: !!S.settings.splitByWbRemark, wbRemarkKeywords: S.settings.wbRemarkKeywords || '', cycleMeta: getCycleMeta(customer), receipts: res.mode === 'rfid' ? null : cs.receipts, rfidRows: S.rfid.recs.filter(r => rowKeys.has(r.key)) };
   }
   const stamp = () => `${C.isoDate(S.from)}_to_${C.isoDate(S.to)}`;
   // Short file names: Windows "Extract all" fails (error 0x80010135, path too long) when folder + file names pass ~260 characters.
@@ -4479,7 +5145,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     } catch (e) { console.error(e); toast('Export failed: ' + e.message, 'err'); } finally { setBusy(''); }
   }
   async function exportCollatedReceipts(customer) {
-    const cs = S.cust[customer];
+    const cs = getCust(customer);
     if (!cs || !cs.receipts || !cs.receipts.recs.length) { toast('No receipt rows loaded for this customer.', 'err'); return; }
     try {
       setBusy('Building collated receipt Excel…'); await new Promise(r => setTimeout(r, 20));
@@ -4529,7 +5195,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     } catch (e) { console.error(e); toast('Collated receipt export failed: ' + e.message, 'err'); } finally { setBusy(''); }
   }
   async function exportCollatedIncidents(customer) {
-    const cs = S.cust[customer], ic = cs && cs.incidents;
+    const cs = getCust(customer), ic = cs && cs.incidents;
     if (!ic || !ic.recs.length) { toast('No crossing records loaded for this customer.', 'err'); return; }
     try {
       setBusy('Building collated crossing Excel…'); await new Promise(r => setTimeout(r, 20));
@@ -4586,7 +5252,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
   // Billing Cycle workbook uses the active Billing basis (receipt date, optional 1-day grace, or dispatch date).
   function billingResult(customer) {
-    const cs = S.cust[customer]; const m = effMode(customer);
+    const cs = getCust(customer); const m = effMode(customer);
     return C.reconcileCustomer(S.rfid, filt(), customer, cs && cs.receipts, { thresholdPct: S.settings.thresholdPct, overrides: S.overrides, mode: m, incidents: cs && cs.incidents, manualMatches: S.crossMap, billCycleOverrides: S.billCycleOverride, cycleGrace: !!S.settings.cycleGrace });
   }
   async function billingBytes(customer) { const res = billingResult(customer); return BillingCycleExport.buildWorkbook(res, metaFor(customer, res)); }
@@ -8086,11 +8752,13 @@ render();
         }
 
         container.innerHTML = filtered.map(ag => {
+          const isOverdrawn = ag.agreedMt > 0 && ag.dispatchedMt > ag.agreedMt + 0.005;
           let badge = '';
-          if (ag.status === 'exceeded') badge = '<span class="px-2.5 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Fulfilled (100%+)</span>';
-          else if (ag.status === 'expiring') badge = `<span class="px-2.5 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 badge-pulse">Expiring in ${ag.diffDays} days</span>`;
-          else if (ag.status === 'expired') badge = `<span class="px-2.5 py-0.5 rounded text-xs font-bold bg-red-100 text-red-800 border border-red-200">Expired &bull; ${nf0.format(ag.lapsedMt)} MT Lapsed</span>`;
-          else badge = `<span class="px-2.5 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">Active (${ag.diffDays}d left)</span>`;
+          if (isOverdrawn) badge = `<span class="px-2.5 py-0.5 rounded text-xs font-bold bg-red-700 text-white border border-red-800 shadow-xs shrink-0">Overdrawn (${nf1.format(ag.pct)}%)</span>`;
+          else if (ag.status === 'exceeded') badge = '<span class="px-2.5 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">Fulfilled (100%)</span>';
+          else if (ag.status === 'expiring') badge = `<span class="px-2.5 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 badge-pulse shrink-0">Expiring in ${ag.diffDays} days</span>`;
+          else if (ag.status === 'expired') badge = `<span class="px-2.5 py-0.5 rounded text-xs font-bold bg-red-100 text-red-800 border border-red-200 shrink-0">Expired &bull; ${nf0.format(ag.lapsedMt)} MT Lapsed</span>`;
+          else badge = `<span class="px-2.5 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200 shrink-0">Active (${ag.diffDays}d left)</span>`;
 
           const extBadge = ag.extendedMt > 0
             ? ` <span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold">+${nf0.format(ag.extendedMt)} Ext</span>`
@@ -8100,36 +8768,35 @@ render();
             : (ag.extendedMt > 0
                 ? `Master Quota: ${nf0.format(ag.baseTargetMt)} + ${nf0.format(ag.extendedMt)} Ext = ${nf2.format(ag.masterTargetMt)} MT (PO/SO: ${nf2.format(ag.poTotalMt)} MT)`
                 : `Master Quota: ${nf2.format(ag.masterTargetMt)} MT (PO/SO Sum: ${nf2.format(ag.poTotalMt)} MT)`);
+          const barColor = isOverdrawn ? 'bg-red-700' : (ag.status === 'expired' ? 'bg-red-500' : (ag.pct >= 100 ? 'bg-emerald-600' : (ag.diffDays <= 15 ? 'bg-amber-500' : 'bg-brand-accent')));
 
           return `
-            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between space-y-4 relative hover:shadow-md transition">
+            <div class="bg-white rounded-xl border ${isOverdrawn ? 'border-red-300' : 'border-slate-200'} p-5 shadow-sm flex flex-col justify-between space-y-4 relative hover:shadow-md transition">
               <div class="space-y-3">
                 <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Master Agreement &bull; ${ag.totalSpanDays} Days Validity</span>
-                    <h3 class="font-display font-bold text-xl text-brand-900 leading-tight">${escapeHtml(ag.code)}</h3>
+                  <div class="min-w-0">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Master Agreement &bull; ${ag.totalSpanDays} Days Validity</span>
+                    <h3 class="font-display font-bold text-xl text-brand-900 leading-tight">${escapeHtml(ag.customer)}</h3>
+                    <span class="text-xs font-bold text-indigo-800 block mt-0.5">${escapeHtml(ag.code)}</span>
                   </div>
                   ${badge}
                 </div>
 
-                <div>
-                  <span class="text-sm font-bold text-slate-900 block">${escapeHtml(ag.customer)}</span>
-                  <div class="text-xs text-slate-500 flex flex-wrap items-center gap-2 mt-0.5">
-                    <span>Plant: <b>${escapeHtml(ag.plant)}</b></span>
-                    <span>&bull;</span>
-                    <span>Item: <b>${escapeHtml(ag.item)}</b></span>
-                    <span>&bull;</span>
-                    <span>Validity: <b>${formatDateDisplay(ag.startDate)}</b> to <b>${formatDateDisplay(ag.effectiveEndDate || ag.endDate)}</b>${ag.effectiveEndDate && ag.effectiveEndDate > ag.endDate ? ' <em class="text-indigo-700 not-italic font-semibold">(Ext.)</em>' : ''}${extBadge}</span>
-                  </div>
+                <div class="text-xs text-slate-500 flex flex-wrap items-center gap-2">
+                  <span>Plant: <b>${escapeHtml(ag.plant)}</b></span>
+                  <span>&bull;</span>
+                  <span>Item: <b>${escapeHtml(ag.item)}</b></span>
+                  <span>&bull;</span>
+                  <span>Validity: <b>${formatDateDisplay(ag.startDate)}</b> to <b>${formatDateDisplay(ag.effectiveEndDate || ag.endDate)}</b>${ag.effectiveEndDate && ag.effectiveEndDate > ag.endDate ? ' <em class="text-indigo-700 not-italic font-semibold">(Ext.)</em>' : ''}${extBadge}</span>
                 </div>
 
-                <div class="bg-slate-50 rounded-lg p-3.5 space-y-2 border border-slate-200/80 num">
+                <div class="${isOverdrawn ? 'bg-red-50/50 border-red-200' : 'bg-slate-50 border-slate-200/80'} rounded-lg p-3.5 space-y-2 border num">
                   <div class="flex items-center justify-between text-xs">
                     <span class="text-slate-600 font-medium">${escapeHtml(quotaLabel)}</span>
-                    <span class="font-bold text-brand-900">${nf1.format(ag.pct)}% Done</span>
+                    <span class="font-bold ${isOverdrawn ? 'text-red-700' : 'text-brand-900'}">${nf1.format(ag.pct)}% ${isOverdrawn ? '&bull; Overdrawn' : 'Done'}</span>
                   </div>
-                  <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-                    <div class="h-2 rounded-full ${ag.status === 'expired' ? 'bg-red-500' : (ag.pct >= 100 ? 'bg-emerald-600' : (ag.diffDays <= 15 ? 'bg-amber-500' : 'bg-brand-accent'))}" style="width: ${Math.min(100, ag.pct)}%"></div>
+                  <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                    <div class="h-2.5 rounded-full ${barColor}" style="width: ${Math.min(100, ag.pct)}%"></div>
                   </div>
                   <div class="grid grid-cols-3 gap-2 pt-1 text-[11px]">
                     <div class="bg-white p-2 rounded border border-slate-200">
@@ -9705,8 +10372,10 @@ render();
       function normalizePopiRow(r, idx) {
         return {
           id: r.id || `popi_r_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+          agreementId: String(r.agreementId || '').trim(),
           agreementNo: String(r.agreementNo || '').trim(),
           agreementQty: parseFloat(r.agreementQty) || 0,
+          orderId: String(r.orderId || '').trim(),
           poNo: String(r.poNo || '').trim(),
           poQty: parseFloat(r.poQty) || 0,
           saleQty: parseFloat(r.saleQty) || 0,
@@ -9822,6 +10491,9 @@ render();
           const exact = ac === cKey;
           const partial = !exact && (ac.includes(cKey) || cKey.includes(ac));
           if (!exact && !partial) return;
+          // Strict Plant & Item isolation so common customers (e.g. Dhordo vs Khavda) never cross-link agreements
+          if (pKey !== 'ALL' && ag.plant && ag.plant !== 'All' && ag.plant.toUpperCase() !== pKey) return;
+          if (iKey !== 'all' && ag.item && ag.item !== 'All' && ag.item.toLowerCase() !== iKey) return;
           let score = exact ? 100 : 50;
           if (pKey !== 'ALL' && ag.plant && ag.plant !== 'All' && ag.plant.toUpperCase() === pKey) score += 20;
           if (iKey !== 'all' && ag.item && ag.item !== 'All' && ag.item.toLowerCase() === iKey) score += 20;
@@ -9832,6 +10504,31 @@ render();
         if (!cands.length) return null;
         cands.sort((a, b) => b.score - a.score || (b.m.effectiveEndDate || '').localeCompare(a.m.effectiveEndDate || ''));
         return cands[0];
+      }
+
+      function getAgreementsForLedger(ledger) {
+        if (!ledger || !STATE.agreements || !STATE.agreements.length) return [];
+        const cKey = (ledger.customer || ledger.name || '').toLowerCase().trim();
+        const pKey = (ledger.plant || 'All').toUpperCase();
+        const iKey = (ledger.item || 'All').toLowerCase();
+        const list = [];
+        STATE.agreements.forEach(ag => {
+          const ac = (ag.customer || '').toLowerCase().trim();
+          if (!ac) return;
+          const exact = ac === cKey;
+          const partial = !exact && (ac.includes(cKey) || cKey.includes(ac));
+          if (!exact && !partial) return;
+          if (pKey !== 'ALL' && ag.plant && ag.plant !== 'All' && ag.plant.toUpperCase() !== pKey) return;
+          if (iKey !== 'all' && ag.item && ag.item !== 'All' && ag.item.toLowerCase() !== iKey) return;
+          const m = getAgreementDispatchMetrics(ag);
+          list.push({ ag, m, exact });
+        });
+        list.sort((a, b) => {
+          if (a.m.isExpired !== b.m.isExpired) return a.m.isExpired ? 1 : -1;
+          if (a.exact !== b.exact) return a.exact ? -1 : 1;
+          return (b.m.effectiveEndDate || '').localeCompare(a.m.effectiveEndDate || '');
+        });
+        return list;
       }
 
       function addDaysIso(iso, days) {
@@ -9970,6 +10667,9 @@ render();
 
         let agBal = 0;
         let agStarted = false;
+        let activeAgKey = '__hist__';
+        const seenAgKeys = new Set();
+        const seenPoKeys = new Set();
         let poBal = 0;
         let piBal = 0;
         let totalAgQty = 0;
@@ -9980,14 +10680,57 @@ render();
 
         const computedRows = scopedRows.map((row, idx) => {
           const isAnchor = idx === agAnchorInScoped;
-          const agQty = (isAnchor && explicitAgSum <= 0 && autoAgQty > 0) ? autoAgQty : (parseFloat(row.agreementQty) || 0);
-          const agNo = (isAnchor && !row.agreementNo && autoAgNo) ? autoAgNo : (row.agreementNo || '');
-          const poQty = parseFloat(row.poQty) || 0;
+          // Resolve live Master Agreement if row is linked by agreementId
+          const linkedAg = row.agreementId ? STATE.agreements.find(a => a.id === row.agreementId) : null;
+          const linkedAgMetrics = linkedAg ? getAgreementDispatchMetrics(linkedAg) : null;
+          const rawAgNo = (linkedAg ? linkedAg.code : '') || (isAnchor && !row.agreementNo && autoAgNo ? autoAgNo : (row.agreementNo || ''));
+          const rawAgQty = linkedAgMetrics
+            ? linkedAgMetrics.agreedMt
+            : ((isAnchor && explicitAgSum <= 0 && autoAgQty > 0) ? autoAgQty : (parseFloat(row.agreementQty) || 0));
+
+          const rowAgKey = row.agreementId || (rawAgNo ? normPoToken(rawAgNo) : '');
+          let agQty = 0;
+          let agNo = '';
+          let isNewAg = false;
+          if (rowAgKey && !seenAgKeys.has(rowAgKey)) {
+            seenAgKeys.add(rowAgKey);
+            activeAgKey = rowAgKey;
+            agNo = rawAgNo;
+            agQty = rawAgQty;
+            isNewAg = agQty > 0 || !!agNo;
+          } else if (!rowAgKey && rawAgQty > 0) {
+            agQty = rawAgQty;
+            isNewAg = true;
+          } else if (rowAgKey) {
+            activeAgKey = rowAgKey;
+          }
+
+          // Resolve live PO Qty from Master Agreement if linked by orderId, and deduplicate repeated POs in same Agreement
+          const linkedOrd = (linkedAg && row.orderId && Array.isArray(linkedAg.orders))
+            ? linkedAg.orders.find(o => o.id === row.orderId)
+            : null;
+          const rawPoNo = row.poNo || (linkedOrd ? (linkedOrd.poNo || linkedOrd.soNo || '') : '');
+          const rawPoQty = linkedOrd ? (parseFloat(linkedOrd.qtyMt) || 0) : (parseFloat(row.poQty) || 0);
+          const rowPoKey = row.orderId
+            ? `${activeAgKey}::${row.orderId}`
+            : (rawPoNo ? `${activeAgKey}::${normPoToken(rawPoNo)}` : '');
+
+          let poQty = 0;
+          let displayPoNo = '';
+          if (rowPoKey) {
+            if (!seenPoKeys.has(rowPoKey)) {
+              seenPoKeys.add(rowPoKey);
+              poQty = rawPoQty;
+              displayPoNo = rawPoNo;
+            }
+          } else if (rawPoQty > 0) {
+            poQty = rawPoQty;
+          }
+
           const saleQty = parseFloat(row.saleQty) || 0;
           const piQty = parseFloat(row.piQty) || 0;
           const rate = (row.rateOverride !== null && row.rateOverride !== undefined && !isNaN(row.rateOverride)) ? row.rateOverride : ledger.ratePerMt;
 
-          const isNewAg = agQty > 0 || (isAnchor && !!agNo);
           const isNewPo = poQty > 0;
           if (isNewAg) {
             agStarted = true;
@@ -10009,6 +10752,8 @@ render();
             ...row,
             displayAgNo: agNo,
             displayAgQty: agQty,
+            displayPoNo,
+            displayPoQty: poQty,
             agActive: agStarted,
             idx,
             isNewAg,
@@ -10189,8 +10934,8 @@ render();
               <td class="px-2.5 py-1.5 font-semibold text-indigo-900 whitespace-nowrap">${r.displayAgNo ? escapeHtml(r.displayAgNo) : ''}</td>
               <td class="px-2.5 py-1.5 text-right font-semibold text-indigo-900 num whitespace-nowrap">${r.displayAgQty ? nf2.format(r.displayAgQty) : ''}</td>
               <td class="px-2.5 py-1.5 text-right num whitespace-nowrap border-r-2 border-r-indigo-300 ${r.agActive ? agBalCls : 'text-slate-400'}">${(calc.totalAgQty > 0 && r.agActive) ? nf2.format(r.agBal) : '—'}</td>
-              <td class="px-2.5 py-1.5 font-semibold text-brand-900 whitespace-nowrap">${r.poNo ? escapeHtml(r.poNo) : ''}</td>
-              <td class="px-2.5 py-1.5 text-right font-semibold text-slate-800 num whitespace-nowrap">${r.poQty ? nf2.format(r.poQty) : ''}</td>
+              <td class="px-2.5 py-1.5 font-semibold text-brand-900 whitespace-nowrap">${r.displayPoNo ? escapeHtml(r.displayPoNo) : ''}</td>
+              <td class="px-2.5 py-1.5 text-right font-semibold text-slate-800 num whitespace-nowrap">${r.displayPoQty ? nf2.format(r.displayPoQty) : ''}</td>
               <td class="px-2.5 py-1.5 text-right text-slate-800 num whitespace-nowrap">${r.saleQty ? nf2.format(r.saleQty) : ''}</td>
               <td class="px-2.5 py-1.5 text-slate-700 whitespace-nowrap">${escapeHtml(r.billNo)}</td>
               <td class="px-2.5 py-1.5 text-right num whitespace-nowrap border-r-2 border-r-slate-300 ${poBalCls}">${nf2.format(r.poBal)}</td>
@@ -10475,17 +11220,153 @@ render();
       }
       function closePopiLedgerModal() { $('modalPopiLedger').classList.add('hidden'); }
 
+      function populatePopiEntryPoDropdown(agObj, preselectOrderId = '', preselectPoNo = '', preselectPoQty = 0) {
+        const poSel = $('popiEntryPoSelect');
+        const poNoInp = $('popiEntryPoNo');
+        const poQtyInp = $('popiEntryPoQty');
+        const poHint = $('popiEntryPoHint');
+        const active = getActivePopiLedger();
+        const existingPoTokens = new Set((active ? active.rows : []).map(r => r.orderId || (r.poNo ? normPoToken(r.poNo) : '')).filter(Boolean));
+
+        const orders = (agObj && Array.isArray(agObj.orders)) ? agObj.orders : [];
+        let optsHtml = '';
+        if (orders.length) {
+          optsHtml += orders.map(o => {
+            const labelPo = o.poNo || o.soNo || '(Unnamed PO)';
+            const dtStr = o.date ? ` • ${formatDateDisplay(o.date)}` : '';
+            return `<option value="${escapeHtml(o.id)}">${escapeHtml(labelPo)} (${nf0.format(o.qtyMt || 0)} MT${dtStr})</option>`;
+          }).join('');
+        }
+        optsHtml += `<option value="__MANUAL__">— Custom / Manual PO —</option>`;
+        poSel.innerHTML = optsHtml;
+
+        // Decide which PO to select by default
+        let chosen = '__MANUAL__';
+        if (preselectOrderId && orders.some(o => o.id === preselectOrderId)) {
+          chosen = preselectOrderId;
+        } else if (preselectPoNo && orders.length) {
+          const targetT = normPoToken(preselectPoNo);
+          const hit = orders.find(o => {
+            const ot = normPoToken(o.poNo || o.soNo);
+            return ot && (ot === targetT || targetT.includes(ot) || ot.includes(targetT));
+          });
+          if (hit) chosen = hit.id;
+        } else if (!preselectPoNo && orders.length) {
+          // Default to current/active PO (first with remaining balance > 0, else latest PO in agreement)
+          const m = getAgreementDispatchMetrics(agObj);
+          const activeOrd = (m.orderBreakdown || []).find(o => o.activeBalanceMt > 0.005);
+          chosen = activeOrd ? activeOrd.id : orders[orders.length - 1].id;
+        }
+        poSel.value = chosen;
+
+        const applyPoSelection = () => {
+          const val = poSel.value;
+          if (val === '__MANUAL__') {
+            poNoInp.classList.remove('hidden');
+            poQtyInp.readOnly = false;
+            poQtyInp.className = 'w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num';
+            if (preselectPoNo && poSel.dataset.init === '1') {
+              poNoInp.value = preselectPoNo;
+              poQtyInp.value = preselectPoQty || '';
+            }
+            if (poHint) poHint.textContent = orders.length ? 'Manual PO entry (leave blank/0 for continuation row)' : 'No POs added under this Master Agreement yet — enter manually.';
+          } else {
+            const ord = orders.find(o => o.id === val);
+            poNoInp.classList.add('hidden');
+            const poText = ord ? (ord.poNo ? (ord.date ? `${ord.poNo} - ${formatDateDisplay(ord.date)}` : ord.poNo) : ord.soNo) : '';
+            poNoInp.value = poText;
+            poQtyInp.value = ord ? (ord.qtyMt || 0) : 0;
+            poQtyInp.readOnly = true;
+            poQtyInp.className = 'w-full bg-slate-100 border border-slate-300 rounded px-2.5 py-1.5 font-bold num text-brand-900';
+            const alreadyUsed = ord && (existingPoTokens.has(ord.id) || existingPoTokens.has(normPoToken(poText)) || existingPoTokens.has(normPoToken(ord.poNo)));
+            if (poHint) {
+              poHint.textContent = alreadyUsed
+                ? 'Auto-locked from Master Agreement • Continuation bill (PO Qty will not be double-counted)'
+                : 'Auto-locked from Master Agreement • First bill on this PO';
+            }
+          }
+          poSel.dataset.init = '0';
+        };
+        poSel.dataset.init = '1';
+        poSel.onchange = applyPoSelection;
+        applyPoSelection();
+      }
+
       function openPopiEntryModal(editRow = null) {
         const active = getActivePopiLedger();
         if (!active) return;
         $('modalPopiEntryTitle').textContent = editRow ? 'Edit PO / PI Billing Entry' : `Add Entry — ${active.name}`;
-        const dl = $('popiAgreementDatalist');
-        if (dl) dl.innerHTML = STATE.agreements.map(a => `<option value="${escapeHtml(a.code)}">`).join('');
         $('popiEntryId').value = editRow ? editRow.id : '';
-        $('popiEntryAgNo').value = editRow ? (editRow.agreementNo || '') : '';
-        $('popiEntryAgQty').value = (editRow && editRow.agreementQty) ? editRow.agreementQty : '';
-        $('popiEntryPoNo').value = editRow ? editRow.poNo : '';
-        $('popiEntryPoQty').value = (editRow && editRow.poQty) ? editRow.poQty : '';
+
+        const partyAgs = getAgreementsForLedger(active);
+        const agSel = $('popiEntryAgSelect');
+        const agNoInp = $('popiEntryAgNo');
+        const agQtyInp = $('popiEntryAgQty');
+        const agHint = $('popiEntryAgHint');
+        const agBadge = $('popiEntryAgStatusBadge');
+
+        let agOpts = partyAgs.map(({ ag, m }) => {
+          const stTag = m.isExpired ? 'Expired' : (m.agreedMt > 0 && m.dispatchedMt > m.agreedMt + 0.005 ? 'Overdrawn' : 'Active');
+          return `<option value="${escapeHtml(ag.id)}">${escapeHtml(ag.code)} (${formatDateDisplay(ag.startDate)} to ${formatDateDisplay(m.effectiveEndDate)} &bull; ${stTag})</option>`;
+        }).join('');
+        agOpts += `<option value="__MANUAL__">— Custom / Manual Agreement —</option>`;
+        agSel.innerHTML = agOpts;
+
+        // Pre-select Agreement: editRow's linked agreement if editing, else Current Running Agreement (partyAgs[0])
+        let chosenAgId = '__MANUAL__';
+        if (editRow) {
+          if (editRow.agreementId && partyAgs.some(x => x.ag.id === editRow.agreementId)) {
+            chosenAgId = editRow.agreementId;
+          } else if (editRow.agreementNo) {
+            const hit = partyAgs.find(x => normPoToken(x.ag.code) === normPoToken(editRow.agreementNo));
+            if (hit) chosenAgId = hit.ag.id;
+          } else if (partyAgs.length) {
+            // Check if editRow's PO matches one of the party's agreements
+            const poHit = editRow.poNo ? partyAgs.find(x => (x.ag.orders || []).some(o => {
+              const ot = normPoToken(o.poNo || o.soNo);
+              return ot && (normPoToken(editRow.poNo).includes(ot) || ot.includes(normPoToken(editRow.poNo)));
+            })) : null;
+            chosenAgId = poHit ? poHit.ag.id : '__MANUAL__';
+          }
+        } else if (partyAgs.length) {
+          chosenAgId = partyAgs[0].ag.id;
+        }
+        agSel.value = chosenAgId;
+
+        const applyAgSelection = (isInitial) => {
+          const val = agSel.value;
+          const entry = partyAgs.find(x => x.ag.id === val);
+          if (!entry) {
+            agNoInp.classList.remove('hidden');
+            agQtyInp.readOnly = false;
+            agQtyInp.className = 'w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-semibold num';
+            if (isInitial) {
+              agNoInp.value = editRow ? (editRow.agreementNo || '') : '';
+              agQtyInp.value = (editRow && editRow.agreementQty) ? editRow.agreementQty : '';
+            }
+            if (agBadge) agBadge.textContent = 'Manual';
+            if (agHint) agHint.textContent = partyAgs.length ? 'Custom agreement entry' : 'No Master Agreement found for this party yet.';
+            populatePopiEntryPoDropdown(null, '', isInitial && editRow ? editRow.poNo : '', isInitial && editRow ? editRow.poQty : 0);
+          } else {
+            const { ag, m } = entry;
+            agNoInp.classList.add('hidden');
+            agNoInp.value = ag.code;
+            agQtyInp.value = m.agreedMt;
+            agQtyInp.readOnly = true;
+            agQtyInp.className = 'w-full bg-slate-100 border border-slate-300 rounded px-2.5 py-1.5 font-bold num text-indigo-950';
+            if (agBadge) agBadge.textContent = m.isExpired ? 'Expired' : (m.agreedMt > 0 && m.dispatchedMt > m.agreedMt + 0.005 ? 'Overdrawn' : 'Running');
+            if (agHint) agHint.textContent = `Auto-synced from Master Agreement (${ag.orders.length} PO${ag.orders.length === 1 ? '' : 's'} linked)`;
+            populatePopiEntryPoDropdown(
+              ag,
+              isInitial && editRow ? (editRow.orderId || '') : '',
+              isInitial && editRow ? (editRow.poNo || '') : '',
+              isInitial && editRow ? (editRow.poQty || 0) : 0
+            );
+          }
+        };
+        agSel.onchange = () => applyAgSelection(false);
+        applyAgSelection(true);
+
         $('popiEntrySaleQty').value = editRow ? editRow.saleQty : '';
         $('popiEntryBillNo').value = editRow ? editRow.billNo : '';
         $('popiEntryPiNo').value = editRow ? editRow.piNo : '';
@@ -10627,8 +11508,8 @@ render();
             const agFormula = idx === 0 ? `B${r}-G${r}` : `C${r - 1}+B${r}-G${r}`;
             ws.set(r, 3, { f: agFormula, v: row.agBal }, b({ numFmt: FMT_MT, bold: true }));
 
-            ws.set(r, 5, row.poNo || null, b({ bold: !!row.poNo }));
-            ws.set(r, 6, row.poQty || null, b({ numFmt: FMT_MT }));
+            ws.set(r, 5, row.displayPoNo || null, b({ bold: !!row.displayPoNo }));
+            ws.set(r, 6, row.displayPoQty || null, b({ numFmt: FMT_MT }));
             ws.set(r, 7, row.saleQty || null, b({ numFmt: FMT_MT }));
             ws.set(r, 8, row.billNo || null, b());
             const poFormula = idx === 0 ? `F${r}-G${r}` : `I${r - 1}+F${r}-G${r}`;
@@ -10755,10 +11636,14 @@ render();
         const active = getActivePopiLedger();
         if (!active) return;
         const rowId = $('popiEntryId').value;
+        const selAgVal = $('popiEntryAgSelect').value;
+        const selPoVal = $('popiEntryPoSelect').value;
         const newRow = normalizePopiRow({
           id: rowId || undefined,
+          agreementId: (selAgVal && selAgVal !== '__MANUAL__') ? selAgVal : '',
           agreementNo: $('popiEntryAgNo').value,
           agreementQty: parseFloat($('popiEntryAgQty').value) || 0,
+          orderId: (selPoVal && selPoVal !== '__MANUAL__') ? selPoVal : '',
           poNo: $('popiEntryPoNo').value,
           poQty: parseFloat($('popiEntryPoQty').value) || 0,
           saleQty: parseFloat($('popiEntrySaleQty').value) || 0,
@@ -11583,7 +12468,7 @@ render();
   var $ = function (id) { return document.getElementById(id); };
   var nf0 = new Intl.NumberFormat('en-IN');
   var X = window.XlsxLib;
-  var WANT = ['SrNo', 'WB Ticket No', 'Transporter LR No', 'Plant Name', 'Vehicle No', 'FirstWt', 'SecondWt', 'NetWt', 'First Date', 'First Time', 'Second Date', 'Second Time', 'Inward WB Ticket No', 'Inward NetWt', 'Inward FirstDate', 'Inward SecondDate', 'Inward SecondTime', 'Customer', 'Transporter', 'Supplier', 'Item', 'Destination'];
+  var WANT = ['SrNo', 'WB Ticket No', 'Transporter LR No', 'Plant Name', 'Vehicle No', 'FirstWt', 'SecondWt', 'NetWt', 'First Date', 'First Time', 'Second Date', 'Second Time', 'Inward WB Ticket No', 'Inward NetWt', 'Inward FirstDate', 'Inward SecondDate', 'Inward SecondTime', 'Customer', 'Transporter', 'Supplier', 'Item', 'Destination', 'WB Remarks'];
   var REQ = ['WB Ticket No', 'Plant Name', 'Vehicle No', 'NetWt', 'Second Date', 'Item', 'Transporter', 'Customer'];
   var T_COL = 1; // WB Ticket No (index in WANT)
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -11904,7 +12789,7 @@ function rfidParse(file, wanted, required, onProgress) {
   /* ---------- apply to all 3 tools ---------- */
   async function applyParts(t0) {
     var warns = [];
-    if (!Data.parts.length) { try { Dispatch.clear(); } catch (e) { } try { ReconApp.clear(); } catch (e) { } try { if (window.AgreementApp) AgreementApp.clear(); } catch (e) { } Data.warnings = []; showMsg(null); renderInfo(); return; }
+    if (!Data.parts.length) { try { Dispatch.clear(); } catch (e) { } try { ReconApp.clear(); } catch (e) { } try { if (window.AgreementApp) AgreementApp.clear(); } catch (e) { } try { if (window.ReceivablesApp) ReceivablesApp.clear(); } catch (e) { } Data.warnings = []; showMsg(null); renderInfo(); return; }
     var rows = merge(), name = Data.parts.length === 1 ? Data.parts[0].name : Data.parts.length + ' RFID files';
     var okD = true, okR = true, okA = true;
     setProg(true, 'Preparing Dispatch Summary…', null, ''); await tick();
@@ -11913,6 +12798,7 @@ function rfidParse(file, wanted, required, onProgress) {
     try { ReconApp.applyRFID(rows, name); } catch (e) { okR = false; warns.push('Reconciliation could not use this file: ' + e.message); try { ReconApp.clear(); } catch (e2) { } }
     setProg(true, 'Preparing Agreement & Multi-Month…', null, ''); await tick();
     try { if (window.AgreementApp) AgreementApp.ingest(rows, name); } catch (e) { okA = false; warns.push('Agreement & Multi-Month could not use this file: ' + e.message); try { if (window.AgreementApp) AgreementApp.clear(); } catch (e2) { } }
+    try { if (window.ReceivablesApp) ReceivablesApp.ingest(rows, name); } catch (e) { }
     if (!okD && !okR && !okA) throw mkErr(warns.join(' '), 'NODATA');
     Data.warnings = warns; showMsg(warns.length ? 'warn' : null, '', warns.join(' '));
     renderInfo();
@@ -11970,12 +12856,13 @@ function rfidParse(file, wanted, required, onProgress) {
   window.addEventListener('dragover', function (e) { e.preventDefault(); }); window.addEventListener('drop', function (e) { if (!drop.contains(e.target)) e.preventDefault(); });
 
   function setMode(m) {
-    if (m !== 'recon' && m !== 'agree' && m !== 'agmgmt' && m !== 'export') m = 'dsb';
+    if (m !== 'recon' && m !== 'agree' && m !== 'agmgmt' && m !== 'export' && m !== 'recv') m = 'dsb';
     var showAgView = (m === 'agree' || m === 'agmgmt');
     $('viewDsb').hidden = (m !== 'dsb');
     $('viewRecon').hidden = (m !== 'recon');
     $('viewAgree').hidden = !showAgView;
     $('viewExport').hidden = (m !== 'export');
+    if ($('viewRecv')) $('viewRecv').hidden = (m !== 'recv');
     if (showAgView && $('multiMonthShell') && $('agMgmtShell')) {
       $('multiMonthShell').hidden = (m === 'agmgmt');
       $('agMgmtShell').hidden = (m !== 'agmgmt');
@@ -11985,6 +12872,8 @@ function rfidParse(file, wanted, required, onProgress) {
     $('modeAgree').setAttribute('aria-selected', m === 'agree');
     $('modeAgMgmt').setAttribute('aria-selected', m === 'agmgmt');
     $('modeExport').setAttribute('aria-selected', m === 'export');
+    if ($('modeRecv')) $('modeRecv').setAttribute('aria-selected', m === 'recv');
+    if (m === 'recv' && window.ReceivablesApp && window.ReceivablesApp.render) window.ReceivablesApp.render();
     if (showAgView && window.AgreementApp && window.AgreementApp.onModeChange) {
       window.AgreementApp.onModeChange(m);
     }
@@ -11996,6 +12885,7 @@ function rfidParse(file, wanted, required, onProgress) {
   $('modeAgree').onclick = function () { setMode('agree'); };
   $('modeAgMgmt').onclick = function () { setMode('agmgmt'); };
   $('modeExport').onclick = function () { setMode('export'); };
+  if ($('modeRecv')) $('modeRecv').onclick = function () { setMode('recv'); };
   var saved = 'dsb'; try { saved = localStorage.getItem('rfidtool.mode') || 'dsb'; } catch (e) { }
   setMode(saved);
   window.RFIDLoader = { load: loadFiles, data: Data };
@@ -12850,5 +13740,1333 @@ function rfidParse(file, wanted, required, onProgress) {
   renderSavedList();
 })();
 </script>
+
+<script>/* SALT Receivables & Follow-up Tracker (persistent in browser localStorage, RFID + PO/PI Ledger sync, Management Excel Export) */
+(function () {
+  'use strict';
+  const STORAGE_KEY = 'salt_receivables_followup_v1';
+  const POPI_KEY = 'salt_po_pi_ledgers_v1';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (v) => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+  const round2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
+  const nf2 = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const nf0 = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+  const MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function fmtDateShort(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '—';
+    const [y, m, d] = iso.split('-');
+    return `${d}-${MON3[+m - 1]}-${y.slice(2)}`;
+  }
+  function fmtMonthShort(ym) {
+    if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || '';
+    const [y, m] = ym.split('-');
+    return `${MON3[+m - 1]}-${y.slice(2)}`;
+  }
+  function prevMonthOf(ym) {
+    if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return '';
+    let [y, m] = ym.split('-').map(Number);
+    m--; if (m < 1) { m = 12; y--; }
+    return `${y}-${String(m).padStart(2, '0')}`;
+  }
+  function nextMonthOf(ym) {
+    if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return '';
+    let [y, m] = ym.split('-').map(Number);
+    m++; if (m > 12) { m = 1; y++; }
+    return `${y}-${String(m).padStart(2, '0')}`;
+  }
+  function toast(msg, err) {
+    const el = $('toast'); if (!el) return;
+    el.textContent = msg; el.className = err ? 'show err' : 'show';
+    clearTimeout(toast._t); toast._t = setTimeout(() => { el.className = ''; }, 3600);
+  }
+
+  // Exact pre-seeded data from "9 SALT BUSINESS 2026-27 DAILY REPORT DEC26.xlsx" -> SALT sheet (as on 17.12.2026)
+  function defaultState() {
+    return {
+      asOnDate: '2026-12-17',
+      reportingMonth: '2026-12',
+      unitScale: 'INR',
+      records: [
+        {
+          id: 'rcv_sol_kutch', entity: 'SOLARIS CHEMTECH', code: '10003330',
+          name: 'THE KUTCH SALT & ALLIED INDUSTRIES', category: 'Domestic',
+          creditDays: 1, creditLimit: 'Rs.1', ratePerMt: 270,
+          securityDeposit: 0, openingBalance: -191040.40,
+          paymentReceived: 50000000, tds: 0,
+          sapBilledQty: 59211.75, currMonthBilledQty: 38027.61, dnCn: 0,
+          unbilledPriorQty: 0, unbilledPrevMonthQty: 0,
+          totalDispatchQty: 69981.77, portReceivedQty: 64398.17, sapZvr11Qty: 59211.75,
+          rfidSupplier: 'Solaris', rfidPlant: 'KHAVDA', rfidCustomerMatch: 'KUTCH SALT', rfidItem: 'All', ledgerMatch: 'KUTCH',
+          followupStatus: 'Advance Available', contactPerson: '', lastFollowupDate: '2026-12-17', nextFollowupDate: '',
+          promisedDate: '', promisedAmount: 0, remarks: 'Advance balance available against ongoing Dec-26 dispatches.',
+          payments: [{ id: 'p_kutch_1', date: '2026-12-05', amount: 50000000, ref: 'Advance Received Dec-26' }],
+          followupLog: [], linkedBills: []
+        },
+        {
+          id: 'rcv_sol_rankers', entity: 'SOLARIS CHEMTECH', code: '10003595',
+          name: 'Rankers International Pvt. Ltd.', category: 'Domestic',
+          creditDays: 1, creditLimit: 'Rs.1', ratePerMt: 400,
+          securityDeposit: -30000000, openingBalance: 0,
+          paymentReceived: 0, tds: 0,
+          sapBilledQty: 0, currMonthBilledQty: 0, dnCn: 0,
+          unbilledPriorQty: 0, unbilledPrevMonthQty: 0,
+          totalDispatchQty: 0, portReceivedQty: 0, sapZvr11Qty: 0,
+          rfidSupplier: 'Solaris', rfidPlant: 'All', rfidCustomerMatch: 'RANKERS', rfidItem: 'All', ledgerMatch: 'RANKERS',
+          followupStatus: 'Settled', contactPerson: '', lastFollowupDate: '', nextFollowupDate: '',
+          promisedDate: '', promisedAmount: 0, remarks: 'Security deposit Rs. 3.00 Cr held; nil active dispatch in Dec-26.',
+          payments: [], followupLog: [], linkedBills: []
+        },
+        {
+          id: 'rcv_sol_srv', entity: 'SOLARIS CHEMTECH', code: '10003765',
+          name: 'SRV Salt Industries', category: 'Domestic',
+          creditDays: 1, creditLimit: 'Rs.1', ratePerMt: 305,
+          securityDeposit: -5000000, openingBalance: -6629817.51,
+          paymentReceived: 18060454, tds: 0,
+          sapBilledQty: 80985.71, currMonthBilledQty: 32819.09, dnCn: 0,
+          unbilledPriorQty: 0, unbilledPrevMonthQty: 0,
+          totalDispatchQty: 65694.69, portReceivedQty: 58517.32, sapZvr11Qty: 80985.71,
+          rfidSupplier: 'Solaris', rfidPlant: 'KHAVDA', rfidCustomerMatch: 'SRV SALT', rfidItem: 'All', ledgerMatch: 'SRV',
+          followupStatus: 'Follow-up Due', contactPerson: '', lastFollowupDate: '2026-12-17', nextFollowupDate: '2026-12-20',
+          promisedDate: '', promisedAmount: 0, remarks: 'Follow up for advance against unbilled Dec-26 dispatch (~Rs. 1.00 Cr).',
+          payments: [
+            { id: 'p_srv_1', date: '2026-12-03', amount: 8281360, ref: 'Dec-26 Payment Tranche 1' },
+            { id: 'p_srv_2', date: '2026-12-09', amount: 5000000, ref: 'Dec-26 Payment Tranche 2' },
+            { id: 'p_srv_3', date: '2026-12-15', amount: 4779094, ref: 'Dec-26 Payment Tranche 3' }
+          ],
+          followupLog: [], linkedBills: []
+        },
+        {
+          id: 'rcv_sol_afcllp', entity: 'SOLARIS CHEMTECH', code: '10003774',
+          name: 'AGROCEL FRIENDS CHEMICALS LLP', category: 'Group',
+          creditDays: 15, creditLimit: 'Rs.25 Crore', ratePerMt: 235,
+          securityDeposit: 0, openingBalance: 0,
+          paymentReceived: 0, tds: 0,
+          sapBilledQty: 60357.53, currMonthBilledQty: 60357.53, dnCn: 0,
+          unbilledPriorQty: 0, unbilledPrevMonthQty: 0,
+          totalDispatchQty: 164224.99, portReceivedQty: 148400.63, sapZvr11Qty: 60357.53,
+          rfidSupplier: 'Solaris', rfidPlant: 'KHAVDA', rfidCustomerMatch: 'AGROCEL FRIENDS', rfidItem: 'All', ledgerMatch: 'AGROCEL FRIENDS',
+          followupStatus: 'On Track', contactPerson: '', lastFollowupDate: '2026-12-17', nextFollowupDate: '2026-12-23',
+          promisedDate: '', promisedAmount: 0, remarks: '15 days credit (Z009); within Rs. 25 Cr limit.',
+          payments: [], followupLog: [], linkedBills: []
+        },
+        {
+          id: 'rcv_sol_ravray', entity: 'SOLARIS CHEMTECH', code: '10004759',
+          name: 'SHREE RAVRAY CHEMICALS LLP', category: 'Domestic',
+          creditDays: 1, creditLimit: 'Rs.1', ratePerMt: 290,
+          securityDeposit: 0, openingBalance: -120897.72,
+          paymentReceived: 0, tds: 0,
+          sapBilledQty: 95529.93, currMonthBilledQty: 37235.97, dnCn: 0,
+          unbilledPriorQty: 0, unbilledPrevMonthQty: 0,
+          totalDispatchQty: 67139.25, portReceivedQty: 43265.87, sapZvr11Qty: 95529.93,
+          rfidSupplier: 'Solaris', rfidPlant: 'KHAVDA', rfidCustomerMatch: 'RAVRAY', rfidItem: 'All', ledgerMatch: 'RAVRAY',
+          followupStatus: 'Overdue / Escalate', contactPerson: '', lastFollowupDate: '2026-12-17', nextFollowupDate: '2026-12-19',
+          promisedDate: '', promisedAmount: 0, remarks: 'High account O/S Rs. 2.76 Cr + Unbilled Rs. 86.72L; urgent payment follow-up.',
+          payments: [], followupLog: [], linkedBills: []
+        },
+        {
+          id: 'rcv_sol_shreeram', entity: 'SOLARIS CHEMTECH', code: '10005317',
+          name: 'SHREE RAM CHEMICALS', category: 'Domestic',
+          creditDays: 1, creditLimit: 'Rs.1', ratePerMt: 205,
+          securityDeposit: 0, openingBalance: -919263.70,
+          paymentReceived: 0, tds: 0,
+          sapBilledQty: 0, currMonthBilledQty: 0, dnCn: 0,
+          unbilledPriorQty: 0, unbilledPrevMonthQty: 0,
+          totalDispatchQty: 0, portReceivedQty: 0, sapZvr11Qty: 0,
+          rfidSupplier: 'Solaris', rfidPlant: 'All', rfidCustomerMatch: 'SHREE RAM', rfidItem: 'All', ledgerMatch: 'SHREE RAM',
+          followupStatus: 'Advance Available', contactPerson: '', lastFollowupDate: '', nextFollowupDate: '',
+          promisedDate: '', promisedAmount: 0, remarks: 'Credit balance of Rs. 9.19L carried forward.',
+          payments: [], followupLog: [], linkedBills: []
+        },
+        {
+          id: 'rcv_sol_oceanking', entity: 'SOLARIS CHEMTECH', code: '25000234',
+          name: 'ZHEJIANG OCEANKING DEVELOPMENT CO LC TERMS', category: 'Export',
+          creditDays: 45, creditLimit: 'LC Terms', ratePerMt: 0,
+          securityDeposit: 0, openingBalance: 17981659.60,
+          paymentReceived: 0, tds: 0,
+          sapBilledQty: 0, currMonthBilledQty: 0, dnCn: 0,
+          unbilledPriorQty: 0, unbilledPrevMonthQty: 0,
+          totalDispatchQty: 0, portReceivedQty: 0, sapZvr11Qty: 0,
+          rfidSupplier: 'Solaris', rfidPlant: 'All', rfidCustomerMatch: 'OCEANKING', rfidItem: 'All', ledgerMatch: 'OCEANKING',
+          followupStatus: 'Follow-up Due', contactPerson: '', lastFollowupDate: '2026-12-17', nextFollowupDate: '2026-12-22',
+          promisedDate: '', promisedAmount: 0, remarks: 'Export LC realization tracking (45 days terms).',
+          payments: [], followupLog: [], linkedBills: []
+        },
+        {
+          id: 'rcv_sol_kompass', entity: 'SOLARIS CHEMTECH', code: '10005948',
+          name: 'KOMPASS OVERSEAS PRIVATE LIMITED', category: 'Export',
+          creditDays: 1, creditLimit: 'Rs.1', ratePerMt: 705,
+          securityDeposit: 0, openingBalance: -24675000.00,
+          paymentReceived: 0, tds: 0,
+          sapBilledQty: 34987.65, currMonthBilledQty: 34987.65, dnCn: 0,
+          unbilledPriorQty: 0, unbilledPrevMonthQty: 0,
+          totalDispatchQty: 0, portReceivedQty: 0, sapZvr11Qty: 34987.65,
+          rfidSupplier: 'Solaris', rfidPlant: 'All', rfidCustomerMatch: 'KOMPASS', rfidItem: 'All', ledgerMatch: 'KOMPASS',
+          followupStatus: 'Settled', contactPerson: '', lastFollowupDate: '2026-12-17', nextFollowupDate: '',
+          promisedDate: '', promisedAmount: 0, remarks: 'Export billing adjusted against advance; minor credit Rs. 8,706.75.',
+          payments: [], followupLog: [], linkedBills: []
+        },
+        {
+          id: 'rcv_agr_afcllp', entity: 'AGROCEL INDUSTRIES PRIVATE LIMITED', code: '10003774',
+          name: 'AGROCEL FRIENDS CHEMICALS LLP', category: 'Group',
+          creditDays: 15, creditLimit: 'Rs.25 Crore', ratePerMt: 175,
+          securityDeposit: 0, openingBalance: 0,
+          paymentReceived: 0, tds: 0,
+          sapBilledQty: 0, currMonthBilledQty: 0, dnCn: 0,
+          unbilledPriorQty: 0, unbilledPrevMonthQty: 0,
+          totalDispatchQty: 22697.36, portReceivedQty: 0, sapZvr11Qty: 0,
+          rfidSupplier: 'AGROCEL', rfidPlant: 'DHORDO', rfidCustomerMatch: 'AGROCEL FRIENDS', rfidItem: 'All', ledgerMatch: '',
+          followupStatus: 'On Track', contactPerson: '', lastFollowupDate: '2026-12-17', nextFollowupDate: '2026-12-23',
+          promisedDate: '', promisedAmount: 0, remarks: 'Agrocel Industries entity (Dhordo) – unbilled Dec-26 dispatches.',
+          payments: [], followupLog: [], linkedBills: []
+        }
+      ]
+    };
+  }
+
+  let STATE = null;
+  let RFID_DATA = null; // parsed via Core.parseRFID
+  let DRAFT_PAYMENTS = [];
+  let DRAFT_LOGS = [];
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.records)) {
+          STATE = Object.assign({ asOnDate: '2026-12-17', reportingMonth: '2026-12', unitScale: 'INR' }, parsed);
+          return;
+        }
+      }
+    } catch (e) { console.error('Failed to load receivables state', e); }
+    STATE = defaultState();
+    saveState();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
+      const el = $('rcvStorageStatus');
+      if (el) el.textContent = `Saved in browser (${STATE.records.length} customers) • Auto-saved`;
+    } catch (e) {
+      toast('Storage limit reached – please take a .json backup.', true);
+    }
+  }
+
+  // Exact calculation engine mirroring SALT sheet
+  function calcRow(r) {
+    const rate = num(r.ratePerMt);
+    const openBal = num(r.openingBalance);
+    const pay = num(r.paymentReceived);
+    const tds = num(r.tds);
+    const billedQty = num(r.sapBilledQty);
+    const billedAmt = round2(billedQty * rate);
+    const dnCn = num(r.dnCn);
+    const acctOs = round2(openBal + billedAmt - pay - tds + dnCn);
+
+    const priorQty = num(r.unbilledPriorQty);
+    const priorAmt = round2(priorQty * rate);
+    const prevQty = num(r.unbilledPrevMonthQty);
+    const prevAmt = round2(prevQty * rate);
+
+    const totalDisp = num(r.totalDispatchQty);
+    const currBilled = num(r.currMonthBilledQty);
+    const currUnbilledQty = totalDisp > 0 ? round2(Math.max(0, totalDisp - currBilled)) : 0;
+    const currUnbilledAmt = round2(currUnbilledQty * rate);
+
+    const totalUnbilledQty = round2(priorQty + prevQty + currUnbilledQty);
+    const totalUnbilledAmt = round2(priorAmt + prevAmt + currUnbilledAmt);
+    const totalExposure = round2(acctOs + totalUnbilledAmt);
+
+    const portRecv = num(r.portReceivedQty);
+    const portVar = round2(portRecv - totalDisp);
+    const zvr11Qty = num(r.sapZvr11Qty);
+    const zvr11Var = round2(zvr11Qty - billedQty);
+
+    return {
+      billedAmt, acctOs,
+      priorAmt, prevAmt, currUnbilledQty, currUnbilledAmt,
+      totalUnbilledQty, totalUnbilledAmt, totalExposure,
+      portVar, zvr11Var
+    };
+  }
+
+  function fmtAmt(v) {
+    const n = num(v);
+    if (STATE.unitScale === 'CRORES') return (n / 1e7).toFixed(2) + ' Cr';
+    if (STATE.unitScale === 'LAKHS') return (n / 1e5).toFixed(2) + ' L';
+    return nf2.format(n);
+  }
+  function fmtRupee(v) {
+    const n = num(v);
+    const sign = n < 0 ? '-' : '';
+    const abs = Math.abs(n);
+    if (STATE.unitScale === 'CRORES') return `${sign}₹ ${(abs / 1e7).toFixed(2)} Cr`;
+    if (STATE.unitScale === 'LAKHS') return `${sign}₹ ${(abs / 1e5).toFixed(2)} L`;
+    return `${sign}₹ ${nf2.format(abs)}`;
+  }
+
+  // ---------- PO & PI LEDGER BILL PARSER ----------
+  function parseDmyStr(s) {
+    const m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(String(s || '').trim());
+    if (!m) return null;
+    const d = +m[1], mo = +m[2], y = +m[3];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+
+  function parseBillString(billNoStr) {
+    const s = String(billNoStr || '').trim();
+    if (!s) return null;
+    // Example: "2615000694/08/12/2026(11.11.2026 to 20.11.2026)" or "2615000158&177/05&12/06/2026(21.05.2026 to 31.05.2026)"
+    let invDate = null;
+    let periodStart = null, periodEnd = null;
+    const paren = /\(([^)]+)\)/.exec(s);
+    if (paren) {
+      const pm = /(\d{1,2}[./-]\d{1,2}[./-]\d{4})\s*(?:to|-)\s*(\d{1,2}[./-]\d{1,2}[./-]\d{4})/i.exec(paren[1]);
+      if (pm) { periodStart = parseDmyStr(pm[1]); periodEnd = parseDmyStr(pm[2]); }
+    }
+    const beforeParen = paren ? s.slice(0, paren.index) : s;
+    const dm = /(\d{1,2})[./-](\d{1,2})[./-](\d{4})/.exec(beforeParen);
+    if (dm) invDate = parseDmyStr(dm[0]);
+    const invNo = beforeParen.split('/')[0].trim();
+    return { raw: s, invNo, invDate, periodStart, periodEnd };
+  }
+
+  function getPopiLedgers() {
+    try {
+      const raw = localStorage.getItem(POPI_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  // Compute live auto-pull preview for a single record
+  function computeLivePull(rec) {
+    const ym = STATE.reportingMonth;
+    const asOn = STATE.asOnDate || '9999-12-31';
+    const out = {
+      rfidFound: false, rfidTrucks: 0, rfidDispMt: 0, rfidInwMt: 0,
+      ledgerFound: false, ledgerName: '', ledgerBilledQty: 0, ledgerCurrPeriodBilledQty: 0, matchedBills: []
+    };
+
+    // 1. RFID Pull
+    if (RFID_DATA && RFID_DATA.recs && RFID_DATA.recs.length && rec.rfidCustomerMatch) {
+      const supKey = (rec.rfidSupplier || '').toUpperCase().trim();
+      const plKey = (rec.rfidPlant || 'All').toUpperCase().trim();
+      const custKey = (rec.rfidCustomerMatch || '').toUpperCase().trim();
+      const itKey = (rec.rfidItem || 'All').toUpperCase().trim();
+
+      let trk = 0, disp = 0, inw = 0;
+      for (let i = 0; i < RFID_DATA.recs.length; i++) {
+        const x = RFID_DATA.recs[i];
+        const iso = Core.isoDate(x.date);
+        if (!iso || iso.slice(0, 7) !== ym || iso > asOn) continue;
+        if (supKey && supKey !== 'ALL' && !String(x.supplier || '').toUpperCase().includes(supKey)) continue;
+        if (plKey && plKey !== 'ALL' && String(x.plant || '').toUpperCase() !== plKey) continue;
+        if (!String(x.customer || '').toUpperCase().includes(custKey)) continue;
+        if (itKey && itKey !== 'ALL' && !String(x.item || '').toUpperCase().includes(itKey)) continue;
+        trk++;
+        disp += (x.net || 0) / 1000;
+        if (x.inward && x.inward.netKg > 0) inw += x.inward.netKg / 1000;
+      }
+      out.rfidFound = trk > 0;
+      out.rfidTrucks = trk;
+      out.rfidDispMt = round2(disp);
+      out.rfidInwMt = round2(inw);
+    }
+
+    // 2. PO & PI Ledger Pull
+    const ledgers = getPopiLedgers();
+    if (ledgers.length && rec.ledgerMatch) {
+      const lk = rec.ledgerMatch.toUpperCase().trim();
+      const matchedLedgers = ledgers.filter(l =>
+        String(l.name || '').toUpperCase().includes(lk) ||
+        String(l.customer || '').toUpperCase().includes(lk)
+      );
+      if (matchedLedgers.length) {
+        out.ledgerFound = true;
+        out.ledgerName = matchedLedgers.map(l => l.name).join(', ');
+        let totB = 0, currB = 0;
+        const bills = [];
+        matchedLedgers.forEach(l => {
+          (l.rows || []).forEach(row => {
+            const qty = num(row.saleQty);
+            if (qty <= 0 || !row.billNo) return;
+            const pb = parseBillString(row.billNo);
+            if (!pb || !pb.invDate) return;
+            if (pb.invDate.slice(0, 7) === ym && pb.invDate <= asOn) {
+              totB += qty;
+              const isCurrPeriod = (pb.periodEnd && pb.periodEnd.slice(0, 7) === ym) ||
+                                   (pb.periodStart && pb.periodStart.slice(0, 7) === ym);
+              if (isCurrPeriod) currB += qty;
+              bills.push({
+                billNo: pb.raw, invNo: pb.invNo, invDate: pb.invDate,
+                period: (pb.periodStart && pb.periodEnd) ? `${fmtDateShort(pb.periodStart)} to ${fmtDateShort(pb.periodEnd)}` : '—',
+                qty: round2(qty), isCurrPeriod, ledger: l.name
+              });
+            }
+          });
+        });
+        out.ledgerBilledQty = round2(totB);
+        out.ledgerCurrPeriodBilledQty = round2(currB);
+        out.matchedBills = bills;
+      }
+    }
+    return out;
+  }
+
+  function syncRecordFromSources(rec) {
+    const p = computeLivePull(rec);
+    const changes = [];
+    if (p.rfidFound) {
+      rec.totalDispatchQty = p.rfidDispMt;
+      changes.push(`RFID Disp: ${nf2.format(p.rfidDispMt)} MT`);
+      if (p.rfidInwMt > 0) {
+        rec.portReceivedQty = p.rfidInwMt;
+        changes.push(`RFID Inward: ${nf2.format(p.rfidInwMt)} MT`);
+      }
+    }
+    if (p.ledgerFound && p.matchedBills.length > 0) {
+      rec.sapBilledQty = p.ledgerBilledQty;
+      rec.currMonthBilledQty = p.ledgerCurrPeriodBilledQty;
+      rec.sapZvr11Qty = p.ledgerBilledQty;
+      rec.linkedBills = p.matchedBills;
+      changes.push(`Ledger Bills (${p.matchedBills.length}): ${nf2.format(p.ledgerBilledQty)} MT`);
+    }
+    return { pull: p, changes };
+  }
+
+  // ---------- STATUS BADGE & DUE CHECK ----------
+  function isFollowupOverdue(r) {
+    if (!r.nextFollowupDate) return false;
+    const today = STATE.asOnDate || new Date().toISOString().slice(0, 10);
+    return r.nextFollowupDate <= today && r.followupStatus !== 'Settled' && r.followupStatus !== 'Advance Available';
+  }
+  function statusBadgeHtml(st) {
+    const map = {
+      'Advance Available': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      'On Track': 'bg-blue-100 text-blue-800 border-blue-200',
+      'Follow-up Due': 'bg-amber-100 text-amber-900 border-amber-300',
+      'Payment Promised': 'bg-indigo-100 text-indigo-900 border-indigo-200',
+      'Overdue / Escalate': 'bg-red-100 text-red-800 border-red-300',
+      'Dispute / Hold': 'bg-orange-100 text-orange-900 border-orange-300',
+      'Settled': 'bg-slate-100 text-slate-600 border-slate-200'
+    };
+    const cls = map[st] || 'bg-slate-100 text-slate-700 border-slate-200';
+    return `<span class="inline-block px-2 py-0.5 rounded-full text-[10.5px] font-bold border whitespace-nowrap ${cls}">${esc(st || 'On Track')}</span>`;
+  }
+
+  // ---------- RENDER ----------
+  function render() {
+    if (!STATE) return;
+    $('rcvAsOnDate').value = STATE.asOnDate || '';
+    $('rcvMonth').value = STATE.reportingMonth || '';
+    $('rcvUnitScale').value = STATE.unitScale || 'INR';
+
+    const monLbl = fmtMonthShort(STATE.reportingMonth);
+    const prevLbl = fmtMonthShort(prevMonthOf(STATE.reportingMonth));
+    $('rcvKpiMonthBadge').textContent = monLbl;
+
+    // Live source badges
+    const rfidBadge = $('rcvRfidLiveBadge');
+    if (RFID_DATA && RFID_DATA.recs) {
+      rfidBadge.className = 'inline-flex items-center px-2 py-0.5 rounded bg-blue-50 text-brand-900 border border-blue-200 font-semibold';
+      rfidBadge.textContent = `RFID Loaded: ${nf0.format(RFID_DATA.recs.length)} trucks (${Core.fmtDate(RFID_DATA.minDate)} → ${Core.fmtDate(RFID_DATA.maxDate)})`;
+    } else {
+      rfidBadge.className = 'inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold';
+      rfidBadge.textContent = 'RFID: Not loaded (load file above to auto-pull)';
+    }
+    const ledgers = getPopiLedgers();
+    const lb = $('rcvLedgerLiveBadge');
+    lb.textContent = `PO & PI Ledgers Available: ${ledgers.length} (${ledgers.map(l => l.name).join(', ') || 'None'})`;
+
+    // Filter records
+    const entF = $('rcvEntityFilter').value;
+    const stF = $('rcvStatusFilter').value;
+    const q = ($('rcvSearch').value || '').trim().toLowerCase();
+    const compact = $('rcvChkCompactCols').checked;
+
+    const filtered = STATE.records.filter(r => {
+      if (entF !== 'ALL' && r.entity !== entF) return false;
+      if (stF === 'DUE_OR_OVERDUE') {
+        if (!isFollowupOverdue(r) && r.followupStatus !== 'Overdue / Escalate' && r.followupStatus !== 'Follow-up Due') return false;
+      } else if (stF !== 'ALL' && r.followupStatus !== stF) return false;
+      if (q) {
+        const hay = `${r.code} ${r.name} ${r.entity} ${r.remarks} ${r.contactPerson} ${(r.linkedBills || []).map(b => b.billNo).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    // Compute KPIs on filtered set
+    let sumAcctOs = 0, sumGrossRec = 0, sumUnbMt = 0, sumUnbAmt = 0, sumDisp = 0, sumTotalExp = 0, sumBilled = 0, sumPay = 0, sumAdvSec = 0, overdueCnt = 0, dueCnt = 0, promisedSum = 0;
+    filtered.forEach(r => {
+      const c = calcRow(r);
+      sumAcctOs += c.acctOs;
+      if (c.acctOs > 0) sumGrossRec += c.acctOs;
+      if (c.acctOs < 0) sumAdvSec += Math.abs(c.acctOs);
+      sumAdvSec += Math.abs(num(r.securityDeposit));
+      sumUnbMt += c.totalUnbilledQty;
+      sumUnbAmt += c.totalUnbilledAmt;
+      sumDisp += num(r.totalDispatchQty);
+      sumTotalExp += c.totalExposure;
+      sumBilled += c.billedAmt;
+      sumPay += num(r.paymentReceived);
+      if (r.followupStatus === 'Overdue / Escalate' || isFollowupOverdue(r)) overdueCnt++;
+      if (r.followupStatus === 'Follow-up Due' || r.followupStatus === 'Payment Promised' || isFollowupOverdue(r)) dueCnt++;
+      if (num(r.promisedAmount) > 0) promisedSum += num(r.promisedAmount);
+    });
+
+    $('rcvKpiAcctOs').textContent = fmtRupee(sumAcctOs);
+    $('rcvKpiGrossRec').textContent = fmtRupee(sumGrossRec);
+    $('rcvKpiUnbilledMt').textContent = `${nf2.format(sumUnbMt)} MT`;
+    $('rcvKpiUnbilledAmt').textContent = fmtRupee(sumUnbAmt);
+    $('rcvKpiDispMt').textContent = `${nf2.format(sumDisp)} MT`;
+    $('rcvKpiTotalExp').textContent = fmtRupee(sumTotalExp);
+    $('rcvKpiBilledAmt').textContent = fmtRupee(sumBilled);
+    $('rcvKpiPayments').textContent = fmtRupee(sumPay);
+    $('rcvKpiAdvSec').textContent = fmtRupee(sumAdvSec);
+    $('rcvKpiOverdueCount').textContent = `${overdueCnt} Action / Overdue`;
+    $('rcvKpiDueBadge').textContent = `${dueCnt} Active`;
+    $('rcvKpiPromisedAmt').textContent = fmtRupee(promisedSum);
+
+    // Table Header
+    const unitTag = STATE.unitScale === 'CRORES' ? '(₹ Cr)' : (STATE.unitScale === 'LAKHS' ? '(₹ L)' : '(₹)');
+    const th = (txt, cls, extra) => `<th class="px-2 py-2 text-[10.5px] font-bold uppercase tracking-wide ${cls || ''}" ${extra || ''}>${txt}</th>`;
+    let headHtml = `<tr class="bg-brand-900 text-white">`;
+    headHtml += th('Code', 'text-left', 'rowspan="2"');
+    headHtml += th('Customer Name', 'text-left min-w-[200px]', 'rowspan="2"');
+    headHtml += th('Cr Days / Limit', 'text-center', 'rowspan="2"');
+    headHtml += th('Rate<br>/ MT', 'text-right', 'rowspan="2"');
+    headHtml += th(`Opening Ledger (${prevLbl})`, 'text-center bg-slate-800', 'colspan="2"');
+    headHtml += th(`Payment Recd (${monLbl})`, 'text-center bg-emerald-900', 'colspan="2"');
+    headHtml += th(`SAP Billing (${monLbl})`, 'text-center bg-blue-900', 'colspan="2"');
+    headHtml += th(`DN / CN<br>${unitTag}`, 'text-right', 'rowspan="2"');
+    headHtml += th(`Account O/S<br>${unitTag}`, 'text-right bg-indigo-950', 'rowspan="2"');
+    if (!compact) headHtml += th(`Prev Unbilled (${prevLbl})`, 'text-center bg-amber-900', 'colspan="2"');
+    headHtml += th(`Unbilled (${monLbl})`, 'text-center bg-amber-800', 'colspan="2"');
+    headHtml += th(`Total Exposure<br>(O + W) ${unitTag}`, 'text-right bg-red-900', 'rowspan="2"');
+    if (!compact) headHtml += th(`RFID / Port (${monLbl})`, 'text-center bg-teal-900', 'colspan="3"');
+    headHtml += th('Follow-up &amp; Remarks', 'text-center bg-purple-950 min-w-[230px]', 'colspan="3"');
+    headHtml += th('Action', 'text-center', 'rowspan="2"');
+    headHtml += `</tr><tr class="bg-slate-100 text-slate-700 text-[10px] font-bold">`;
+    headHtml += th(`Sec Dep ${unitTag}`, 'text-right') + th(`Open Bal ${unitTag}`, 'text-right');
+    headHtml += th(`Advance/Recd ${unitTag}`, 'text-right') + th(`TDS ${unitTag}`, 'text-right');
+    headHtml += th('Qty (MT)', 'text-right') + th(`Amt ${unitTag}`, 'text-right');
+    if (!compact) headHtml += th('Qty (MT)', 'text-right') + th(`Amt ${unitTag}`, 'text-right');
+    headHtml += th('Total Qty (MT)', 'text-right') + th(`Total Amt ${unitTag}`, 'text-right');
+    if (!compact) headHtml += th('Disp (Z)', 'text-right') + th('Port (AA)', 'text-right') + th('Var (AA-Z)', 'text-right');
+    headHtml += th('Status', 'text-center') + th('Next Date', 'text-center') + th('Remarks / Promised', 'text-left');
+    headHtml += `</tr>`;
+    $('rcvTableHead').innerHTML = headHtml;
+
+    // Group by Entity
+    const entities = [];
+    filtered.forEach(r => { if (!entities.includes(r.entity)) entities.push(r.entity); });
+
+    const totalCols = compact ? 18 : 23;
+    let bodyHtml = '';
+    const grand = { sec: 0, open: 0, pay: 0, tds: 0, bq: 0, ba: 0, dncn: 0, os: 0, pq: 0, pa: 0, uq: 0, ua: 0, exp: 0, disp: 0, port: 0, pvar: 0 };
+
+    entities.forEach(ent => {
+      const list = filtered.filter(r => r.entity === ent);
+      bodyHtml += `<tr class="bg-blue-50/90"><td colspan="${totalCols}" class="px-3 py-2 font-display font-bold text-sm uppercase tracking-wider text-brand-900">${esc(ent)} <span class="text-[11px] font-sans font-semibold text-slate-500 ml-2">(${list.length} customer${list.length > 1 ? 's' : ''})</span></td></tr>`;
+
+      const sub = { sec: 0, open: 0, pay: 0, tds: 0, bq: 0, ba: 0, dncn: 0, os: 0, pq: 0, pa: 0, uq: 0, ua: 0, exp: 0, disp: 0, port: 0, pvar: 0 };
+
+      list.forEach((r, idx) => {
+        const c = calcRow(r);
+        sub.sec += num(r.securityDeposit); sub.open += num(r.openingBalance); sub.pay += num(r.paymentReceived);
+        sub.tds += num(r.tds); sub.bq += num(r.sapBilledQty); sub.ba += c.billedAmt; sub.dncn += num(r.dnCn);
+        sub.os += c.acctOs; sub.pq += num(r.unbilledPrevMonthQty); sub.pa += c.prevAmt;
+        sub.uq += c.totalUnbilledQty; sub.ua += c.totalUnbilledAmt; sub.exp += c.totalExposure;
+        sub.disp += num(r.totalDispatchQty); sub.port += num(r.portReceivedQty); sub.pvar += c.portVar;
+
+        const overdue = isFollowupOverdue(r);
+        const rowBg = r.followupStatus === 'Overdue / Escalate' ? 'bg-red-50/40' : (idx % 2 ? 'bg-slate-50/40' : 'bg-white');
+        const osCls = c.acctOs > 0.01 ? 'text-red-700 font-bold' : (c.acctOs < -0.01 ? 'text-emerald-700 font-semibold' : 'text-slate-400');
+        const expCls = c.totalExposure > 0.01 ? 'text-red-800 font-bold bg-red-50/50' : (c.totalExposure < -0.01 ? 'text-emerald-800 font-bold bg-emerald-50/40' : 'text-slate-400');
+        const billCount = (r.linkedBills || []).length;
+        const payCount = (r.payments || []).length;
+        const logCount = (r.followupLog || []).length;
+
+        bodyHtml += `<tr class="${rowBg} hover:bg-blue-50/50 transition">`;
+        bodyHtml += `<td class="px-2 py-2 font-mono text-[11px] text-slate-600 whitespace-nowrap">${esc(r.code)}</td>`;
+        bodyHtml += `<td class="px-2 py-2">
+          <div class="font-semibold text-slate-900 leading-tight">${esc(r.name)}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5 flex flex-wrap gap-1.5">
+            <span class="px-1.5 py-0 rounded bg-slate-100 text-slate-600">${esc(r.category || 'Domestic')}</span>
+            ${billCount ? `<span class="px-1.5 py-0 rounded bg-blue-50 text-blue-800 font-semibold">${billCount} SAP Bill${billCount > 1 ? 's' : ''}</span>` : ''}
+            ${payCount ? `<span class="px-1.5 py-0 rounded bg-emerald-50 text-emerald-800 font-semibold">${payCount} Pmt${payCount > 1 ? 's' : ''}</span>` : ''}
+            ${logCount ? `<span class="px-1.5 py-0 rounded bg-purple-50 text-purple-800 font-semibold">${logCount} Log${logCount > 1 ? 's' : ''}</span>` : ''}
+          </div>
+        </td>`;
+        bodyHtml += `<td class="px-2 py-2 text-center whitespace-nowrap num"><span class="font-semibold">${num(r.creditDays)}d</span><div class="text-[10px] text-slate-500">${esc(r.creditLimit || '—')}</div></td>`;
+        bodyHtml += `<td class="px-2 py-2 text-right num font-semibold whitespace-nowrap">${num(r.ratePerMt) ? nf2.format(r.ratePerMt) : '—'}</td>`;
+        bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap text-slate-600">${num(r.securityDeposit) ? fmtAmt(r.securityDeposit) : '—'}</td>`;
+        bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap ${num(r.openingBalance) < 0 ? 'text-emerald-700' : (num(r.openingBalance) > 0 ? 'text-red-700' : 'text-slate-400')}">${num(r.openingBalance) ? fmtAmt(r.openingBalance) : '—'}</td>`;
+        bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap text-emerald-700 font-semibold">${num(r.paymentReceived) ? fmtAmt(r.paymentReceived) : '—'}</td>`;
+        bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap text-slate-500">${num(r.tds) ? fmtAmt(r.tds) : '—'}</td>`;
+        bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap">${num(r.sapBilledQty) ? nf2.format(r.sapBilledQty) : '—'}</td>`;
+        bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap font-medium">${c.billedAmt ? fmtAmt(c.billedAmt) : '—'}</td>`;
+        bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap">${num(r.dnCn) ? fmtAmt(r.dnCn) : '—'}</td>`;
+        bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap bg-indigo-50/30 ${osCls}">${fmtAmt(c.acctOs)}</td>`;
+        if (!compact) {
+          bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap">${num(r.unbilledPrevMonthQty) ? nf2.format(r.unbilledPrevMonthQty) : '—'}</td>`;
+          bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap">${c.prevAmt ? fmtAmt(c.prevAmt) : '—'}</td>`;
+        }
+        bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap bg-amber-50/30">${c.totalUnbilledQty ? nf2.format(c.totalUnbilledQty) : '—'}</td>`;
+        bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap bg-amber-50/30 font-semibold text-amber-900">${c.totalUnbilledAmt ? fmtAmt(c.totalUnbilledAmt) : '—'}</td>`;
+        bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap ${expCls}">${fmtAmt(c.totalExposure)}</td>`;
+        if (!compact) {
+          bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap">${num(r.totalDispatchQty) ? nf2.format(r.totalDispatchQty) : '—'}</td>`;
+          bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap">${num(r.portReceivedQty) ? nf2.format(r.portReceivedQty) : '—'}</td>`;
+          bodyHtml += `<td class="px-2 py-2 text-right num whitespace-nowrap ${c.portVar < 0 ? 'text-red-700' : 'text-slate-500'}">${c.portVar ? nf2.format(c.portVar) : '—'}</td>`;
+        }
+        bodyHtml += `<td class="px-2 py-2 text-center">${statusBadgeHtml(r.followupStatus)}</td>`;
+        bodyHtml += `<td class="px-2 py-2 text-center whitespace-nowrap num ${overdue ? 'text-red-700 font-bold bg-red-50' : 'text-slate-700'}">
+          ${r.nextFollowupDate ? fmtDateShort(r.nextFollowupDate) : '—'}
+          ${overdue ? '<div class="text-[9.5px] uppercase text-red-700 font-bold">Due / Overdue</div>' : ''}
+        </td>`;
+        bodyHtml += `<td class="px-2 py-2 text-left max-w-[260px]">
+          <div class="text-[11px] text-slate-800 leading-snug">${esc(r.remarks || '—')}</div>
+          ${r.promisedDate || num(r.promisedAmount) ? `<div class="text-[10px] text-indigo-800 font-semibold mt-0.5">Promised: ${num(r.promisedAmount) ? fmtRupee(r.promisedAmount) : ''} ${r.promisedDate ? 'by ' + fmtDateShort(r.promisedDate) : ''}</div>` : ''}
+        </td>`;
+        bodyHtml += `<td class="px-2 py-2 text-center whitespace-nowrap">
+          <button type="button" data-rcv-edit="${esc(r.id)}" class="px-2.5 py-1 rounded bg-brand-900 text-white text-[11px] font-semibold hover:bg-brand-800 transition">Follow-up / Edit</button>
+        </td>`;
+        bodyHtml += `</tr>`;
+      });
+
+      // Entity Subtotal Row
+      Object.keys(grand).forEach(k => grand[k] += sub[k]);
+      bodyHtml += `<tr class="bg-slate-100 font-bold text-brand-900 border-t-2 border-brand-900/30 num">
+        <td colspan="4" class="px-3 py-2 text-left uppercase text-[11px]">Subtotal &mdash; ${esc(ent)}</td>
+        <td class="px-2 py-2 text-right whitespace-nowrap">${fmtAmt(sub.sec)}</td>
+        <td class="px-2 py-2 text-right whitespace-nowrap">${fmtAmt(sub.open)}</td>
+        <td class="px-2 py-2 text-right whitespace-nowrap text-emerald-800">${fmtAmt(sub.pay)}</td>
+        <td class="px-2 py-2 text-right whitespace-nowrap">${fmtAmt(sub.tds)}</td>
+        <td class="px-2 py-2 text-right whitespace-nowrap">${nf2.format(sub.bq)}</td>
+        <td class="px-2 py-2 text-right whitespace-nowrap">${fmtAmt(sub.ba)}</td>
+        <td class="px-2 py-2 text-right whitespace-nowrap">${fmtAmt(sub.dncn)}</td>
+        <td class="px-2 py-2 text-right whitespace-nowrap ${sub.os > 0 ? 'text-red-700' : 'text-emerald-800'}">${fmtAmt(sub.os)}</td>
+        ${!compact ? `<td class="px-2 py-2 text-right whitespace-nowrap">${nf2.format(sub.pq)}</td><td class="px-2 py-2 text-right whitespace-nowrap">${fmtAmt(sub.pa)}</td>` : ''}
+        <td class="px-2 py-2 text-right whitespace-nowrap">${nf2.format(sub.uq)}</td>
+        <td class="px-2 py-2 text-right whitespace-nowrap text-amber-900">${fmtAmt(sub.ua)}</td>
+        <td class="px-2 py-2 text-right whitespace-nowrap text-red-800">${fmtAmt(sub.exp)}</td>
+        ${!compact ? `<td class="px-2 py-2 text-right whitespace-nowrap">${nf2.format(sub.disp)}</td><td class="px-2 py-2 text-right whitespace-nowrap">${nf2.format(sub.port)}</td><td class="px-2 py-2 text-right whitespace-nowrap">${nf2.format(sub.pvar)}</td>` : ''}
+        <td colspan="4" class="px-2 py-2"></td>
+      </tr>`;
+    });
+
+    if (entities.length > 1) {
+      bodyHtml += `<tr class="bg-brand-900 text-white font-bold num">
+        <td colspan="4" class="px-3 py-2.5 text-left uppercase text-xs">Consolidated Total (All Entities)</td>
+        <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtAmt(grand.sec)}</td>
+        <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtAmt(grand.open)}</td>
+        <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtAmt(grand.pay)}</td>
+        <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtAmt(grand.tds)}</td>
+        <td class="px-2 py-2.5 text-right whitespace-nowrap">${nf2.format(grand.bq)}</td>
+        <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtAmt(grand.ba)}</td>
+        <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtAmt(grand.dncn)}</td>
+        <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtAmt(grand.os)}</td>
+        ${!compact ? `<td class="px-2 py-2.5 text-right whitespace-nowrap">${nf2.format(grand.pq)}</td><td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtAmt(grand.pa)}</td>` : ''}
+        <td class="px-2 py-2.5 text-right whitespace-nowrap">${nf2.format(grand.uq)}</td>
+        <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtAmt(grand.ua)}</td>
+        <td class="px-2 py-2.5 text-right whitespace-nowrap">${fmtAmt(grand.exp)}</td>
+        ${!compact ? `<td class="px-2 py-2.5 text-right whitespace-nowrap">${nf2.format(grand.disp)}</td><td class="px-2 py-2.5 text-right whitespace-nowrap">${nf2.format(grand.port)}</td><td class="px-2 py-2.5 text-right whitespace-nowrap">${nf2.format(grand.pvar)}</td>` : ''}
+        <td colspan="4" class="px-2 py-2.5"></td>
+      </tr>`;
+    }
+    if (!filtered.length) {
+      bodyHtml = `<tr><td colspan="${totalCols}" class="p-8 text-center text-slate-500">No customers match the current filter.</td></tr>`;
+    }
+    $('rcvTableBody').innerHTML = bodyHtml;
+
+    // Bind row edit buttons
+    $('rcvTableBody').querySelectorAll('[data-rcv-edit]').forEach(btn => {
+      btn.onclick = () => openEditModal(btn.getAttribute('data-rcv-edit'));
+    });
+  }
+
+  // ---------- MODAL LOGIC ----------
+  function setModalTab(name) {
+    ['followup', 'financials', 'autosync'].forEach(t => {
+      const box = $('rcvMtab' + t.charAt(0).toUpperCase() + t.slice(1));
+      if (box) box.classList.toggle('hidden', t !== name);
+    });
+    document.querySelectorAll('#rcvModalEdit .rcv-mtab').forEach(b => {
+      const on = b.getAttribute('data-rcv-mtab') === name;
+      b.className = 'rcv-mtab py-2.5 border-b-2 ' + (on ? 'border-brand-900 text-brand-900' : 'border-transparent text-slate-500 hover:text-slate-800');
+    });
+    if (name === 'autosync') renderSyncPreview();
+  }
+
+  function updateModalPreview() {
+    const tmp = {
+      ratePerMt: $('rcvRate').value,
+      openingBalance: $('rcvOpenBal').value,
+      paymentReceived: $('rcvPayTotal').value,
+      tds: $('rcvTds').value,
+      sapBilledQty: $('rcvBilledQty').value,
+      currMonthBilledQty: $('rcvCurrMonthBilledQty').value,
+      dnCn: $('rcvDnCn').value,
+      unbilledPriorQty: $('rcvUnbilledPrior').value,
+      unbilledPrevMonthQty: $('rcvUnbilledPrev').value,
+      totalDispatchQty: $('rcvTotalDisp').value,
+      portReceivedQty: $('rcvPortRecv').value,
+      sapZvr11Qty: $('rcvZvr11Qty').value
+    };
+    const c = calcRow(tmp);
+    $('rcvPrevM').textContent = '₹ ' + nf2.format(c.billedAmt);
+    $('rcvPrevO').textContent = '₹ ' + nf2.format(c.acctOs);
+    $('rcvPrevW').textContent = `₹ ${nf2.format(c.totalUnbilledAmt)} (${nf2.format(c.totalUnbilledQty)} MT)`;
+    $('rcvPrevX').textContent = '₹ ' + nf2.format(c.totalExposure);
+  }
+
+  function renderDraftLogs() {
+    const el = $('rcvLogList');
+    if (!DRAFT_LOGS.length) {
+      el.innerHTML = '<div class="text-[11px] text-slate-400 italic py-2">No follow-up entries logged yet. Add an update above to keep an audit trail.</div>';
+      return;
+    }
+    el.innerHTML = DRAFT_LOGS.slice().reverse().map(lg => `
+      <div class="flex items-start justify-between gap-2 bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 text-[11px]">
+        <div>
+          <span class="font-bold text-brand-900 num">${fmtDateShort(lg.date)}</span>
+          <span class="mx-1 px-1.5 py-0 rounded bg-purple-100 text-purple-900 font-semibold text-[10px]">${esc(lg.mode)}</span>
+          <span class="text-slate-800">${esc(lg.note)}</span>
+        </div>
+        <button type="button" data-rm-log="${esc(lg.id)}" class="text-red-600 hover:text-red-800 font-bold px-1">&times;</button>
+      </div>
+    `).join('');
+    el.querySelectorAll('[data-rm-log]').forEach(b => {
+      b.onclick = () => { DRAFT_LOGS = DRAFT_LOGS.filter(x => x.id !== b.getAttribute('data-rm-log')); renderDraftLogs(); };
+    });
+  }
+
+  function renderDraftPayments() {
+    const el = $('rcvPayList');
+    const tot = DRAFT_PAYMENTS.reduce((s, p) => s + num(p.amount), 0);
+    $('rcvPayLogTotal').textContent = 'Total: ₹ ' + nf2.format(tot);
+    if (!DRAFT_PAYMENTS.length) {
+      el.innerHTML = '<div class="text-[11px] text-slate-400 italic py-1.5">No itemized receipts logged. Add receipts above to auto-calculate Payment Received (Col J), or enter directly in Tab 2.</div>';
+      return;
+    }
+    el.innerHTML = DRAFT_PAYMENTS.map(p => `
+      <div class="flex items-center justify-between gap-2 bg-white border border-emerald-200 rounded px-2.5 py-1.5 text-[11px]">
+        <div>
+          <span class="font-bold text-slate-700 num">${fmtDateShort(p.date)}</span>
+          <span class="mx-2 font-bold text-emerald-800 num">₹ ${nf2.format(p.amount)}</span>
+          <span class="text-slate-600">${esc(p.ref || '')}</span>
+        </div>
+        <button type="button" data-rm-pay="${esc(p.id)}" class="text-red-600 hover:text-red-800 font-bold px-1">&times;</button>
+      </div>
+    `).join('');
+    el.querySelectorAll('[data-rm-pay]').forEach(b => {
+      b.onclick = () => {
+        DRAFT_PAYMENTS = DRAFT_PAYMENTS.filter(x => x.id !== b.getAttribute('data-rm-pay'));
+        const newTot = DRAFT_PAYMENTS.reduce((s, x) => s + num(x.amount), 0);
+        $('rcvPayTotal').value = round2(newTot);
+        renderDraftPayments();
+        updateModalPreview();
+      };
+    });
+  }
+
+  function renderSyncPreview() {
+    const tmp = {
+      rfidSupplier: $('rcvMapSupplier').value,
+      rfidPlant: $('rcvMapPlant').value,
+      rfidCustomerMatch: $('rcvMapCust').value,
+      rfidItem: $('rcvMapItem').value,
+      ledgerMatch: $('rcvMapLedger').value
+    };
+    const p = computeLivePull(tmp);
+    let html = `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">`;
+    html += `<div class="p-2.5 rounded bg-blue-50/50 border border-blue-200">
+      <div class="font-bold text-brand-900 mb-1">RFID Live Preview (${fmtMonthShort(STATE.reportingMonth)} up to ${fmtDateShort(STATE.asOnDate)})</div>
+      ${p.rfidFound
+        ? `<div class="num">Trucks: <b>${nf0.format(p.rfidTrucks)}</b> &bull; Dispatch (Z): <b class="text-brand-900">${nf2.format(p.rfidDispMt)} MT</b> &bull; Inward (AA): <b>${nf2.format(p.rfidInwMt)} MT</b></div>`
+        : `<div class="text-slate-500">No matching RFID dispatches found (ensure RFID report is loaded above and customer filter matches).</div>`}
+    </div>`;
+    html += `<div class="p-2.5 rounded bg-emerald-50/50 border border-emerald-200">
+      <div class="font-bold text-emerald-900 mb-1">PO &amp; PI Ledger Live Preview (${fmtMonthShort(STATE.reportingMonth)} Invoices)</div>
+      ${p.ledgerFound
+        ? `<div class="num">Matched Ledger: <b>${esc(p.ledgerName)}</b> &bull; Total Billed (L): <b>${nf2.format(p.ledgerBilledQty)} MT</b> &bull; Curr-Month Period Billed: <b>${nf2.format(p.ledgerCurrPeriodBilledQty)} MT</b></div>`
+        : `<div class="text-slate-500">No matching PO &amp; PI Ledger found for "${esc(tmp.ledgerMatch || '—')}".</div>`}
+    </div></div>`;
+    if (p.matchedBills.length) {
+      html += `<div class="mt-2"><div class="font-bold text-slate-700 mb-1">Matched SAP Bills in ${fmtMonthShort(STATE.reportingMonth)}:</div><div class="space-y-1">`;
+      p.matchedBills.forEach(b => {
+        html += `<div class="flex justify-between bg-slate-50 px-2 py-1 rounded border border-slate-200 num">
+          <span><b>${esc(b.billNo)}</b> ${b.isCurrPeriod ? '<span class="ml-1 px-1.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">Curr-Month Cycle</span>' : '<span class="ml-1 px-1.5 rounded bg-slate-200 text-slate-700 text-[10px]">Prior-Month Cycle</span>'}</span>
+          <b class="text-brand-900">${nf2.format(b.qty)} MT</b>
+        </div>`;
+      });
+      html += `</div></div>`;
+    }
+    $('rcvSyncPreviewBox').innerHTML = html;
+  }
+
+  function openEditModal(id) {
+    const rec = id ? STATE.records.find(r => r.id === id) : null;
+    $('rcvEditId').value = rec ? rec.id : '';
+    $('rcvModalTitle').textContent = rec ? `${rec.name} (${rec.code})` : 'Add New Customer to SALT Receivables';
+    $('rcvModalSub').textContent = rec ? `${rec.entity} • Follow-up, Payments & Live Figures` : 'Create Receivable Party';
+    $('rcvBtnDeleteParty').classList.toggle('hidden', !rec);
+
+    const r = rec || {
+      entity: 'SOLARIS CHEMTECH', code: '', name: '', category: 'Domestic',
+      creditDays: 1, creditLimit: 'Rs.1', ratePerMt: 0, securityDeposit: 0,
+      openingBalance: 0, paymentReceived: 0, tds: 0, sapBilledQty: 0, currMonthBilledQty: 0, dnCn: 0,
+      unbilledPriorQty: 0, unbilledPrevMonthQty: 0, totalDispatchQty: 0, portReceivedQty: 0, sapZvr11Qty: 0,
+      rfidSupplier: 'Solaris', rfidPlant: 'All', rfidCustomerMatch: '', rfidItem: 'All', ledgerMatch: '',
+      followupStatus: 'On Track', contactPerson: '', lastFollowupDate: STATE.asOnDate || '', nextFollowupDate: '',
+      promisedDate: '', promisedAmount: 0, remarks: '', payments: [], followupLog: []
+    };
+
+    $('rcvEntity').value = r.entity;
+    $('rcvCode').value = r.code;
+    $('rcvName').value = r.name;
+    $('rcvCategory').value = r.category || 'Domestic';
+    $('rcvCreditDays').value = r.creditDays ?? 1;
+    $('rcvCreditLimit').value = r.creditLimit || '';
+    $('rcvRate').value = r.ratePerMt ?? 0;
+    $('rcvSecDep').value = r.securityDeposit ?? 0;
+    $('rcvOpenBal').value = r.openingBalance ?? 0;
+    $('rcvPayTotal').value = r.paymentReceived ?? 0;
+    $('rcvTds').value = r.tds ?? 0;
+    $('rcvBilledQty').value = r.sapBilledQty ?? 0;
+    $('rcvCurrMonthBilledQty').value = r.currMonthBilledQty ?? 0;
+    $('rcvDnCn').value = r.dnCn ?? 0;
+    $('rcvUnbilledPrior').value = r.unbilledPriorQty ?? 0;
+    $('rcvUnbilledPrev').value = r.unbilledPrevMonthQty ?? 0;
+    $('rcvTotalDisp').value = r.totalDispatchQty ?? 0;
+    $('rcvPortRecv').value = r.portReceivedQty ?? 0;
+    $('rcvZvr11Qty').value = r.sapZvr11Qty ?? 0;
+
+    $('rcvMapSupplier').value = r.rfidSupplier || '';
+    $('rcvMapPlant').value = r.rfidPlant || 'All';
+    $('rcvMapCust').value = r.rfidCustomerMatch || '';
+    $('rcvMapItem').value = r.rfidItem || 'All';
+    $('rcvMapLedger').value = r.ledgerMatch || '';
+
+    $('rcvFStatus').value = r.followupStatus || 'On Track';
+    $('rcvFContact').value = r.contactPerson || '';
+    $('rcvFLastDate').value = r.lastFollowupDate || '';
+    $('rcvFNextDate').value = r.nextFollowupDate || '';
+    $('rcvFPromisedDate').value = r.promisedDate || '';
+    $('rcvFPromisedAmt').value = r.promisedAmount || '';
+    $('rcvFRemarks').value = r.remarks || '';
+
+    $('rcvLogDate').value = STATE.asOnDate || new Date().toISOString().slice(0, 10);
+    $('rcvLogNote').value = '';
+    $('rcvPayDate').value = STATE.asOnDate || new Date().toISOString().slice(0, 10);
+    $('rcvPayAmt').value = '';
+    $('rcvPayRef').value = '';
+
+    DRAFT_PAYMENTS = (r.payments || []).map(x => Object.assign({}, x));
+    DRAFT_LOGS = (r.followupLog || []).map(x => Object.assign({}, x));
+
+    renderDraftLogs();
+    renderDraftPayments();
+    updateModalPreview();
+    setModalTab(rec ? 'followup' : 'financials');
+    $('rcvModalEdit').classList.remove('hidden');
+  }
+
+  function closeEditModal() { $('rcvModalEdit').classList.add('hidden'); }
+
+  // ---------- MANAGEMENT EXCEL EXPORT (.xlsx via XlsxLib.Writer) ----------
+  async function exportManagementExcel() {
+    if (typeof XlsxLib === 'undefined') { toast('Excel writer not loaded.', true); return; }
+    const wb = new XlsxLib.Writer();
+    const NAVY = 'FF1F3864', BLUE = 'FF2E75B6', TEAL = 'FF0F7677', LIGHT = 'FFDDEBF7', SUB = 'FFE8EDF5', AMBER = 'FFFFF2CC', RED_BG = 'FFF8CBAD', GREEN_BG = 'FFE2EFDA', GRID = 'FFBFBFBF', WHITE = 'FFFFFFFF', RED = 'FFC00000';
+    const F = 'Calibri';
+    const FMT_INR = '#,##0.00;[Red](#,##0.00);"-"';
+    const FMT_MT = '#,##0.00;(#,##0.00);"-"';
+    const FMT_INT = '#,##0';
+    const monLbl = fmtMonthShort(STATE.reportingMonth);
+    const prevLbl = fmtMonthShort(prevMonthOf(STATE.reportingMonth));
+    const asOnLbl = fmtDateShort(STATE.asOnDate);
+
+    // ===== SHEET 1: EXECUTIVE SUMMARY =====
+    const ws1 = wb.addSheet('Executive Summary', { showGridLines: false, tabColor: NAVY, landscape: true, zoom: 95 });
+    [3, 38, 18, 18, 18, 18, 18, 16, 28].forEach((w, i) => ws1.width(i + 1, w));
+    ws1.set(1, 2, 'SALT BUSINESS — RECEIVABLES & EXPOSURE MANAGEMENT SUMMARY', { font: F, size: 15, bold: true, color: NAVY });
+    ws1.merge('B1:I1'); ws1.height(1, 28);
+    ws1.set(2, 2, `As on Date: ${asOnLbl}   |   Reporting Month: ${monLbl}   |   Prepared via RFID & Receivables Tracker`, { font: F, size: 10, italic: true, color: 'FF555555' });
+    ws1.merge('B2:I2');
+
+    // Entity Summary Table
+    const entities = Array.from(new Set(STATE.records.map(r => r.entity)));
+    for (let c = 2; c <= 9; c++) ws1.set(4, c, c === 2 ? 'ENTITY-WISE RECEIVABLES & EXPOSURE SUMMARY (INR)' : null, { font: F, size: 11, bold: true, color: WHITE, fill: NAVY });
+    ws1.merge('B4:I4'); ws1.height(4, 22);
+    ['Entity / Company', 'Security Deposit', 'Opening Bal', `Payment Recd (${monLbl})`, `SAP Billed (${monLbl})`, 'Account O/S (O)', 'Total Unbilled (W)', 'Total Exposure (X)'].forEach((h, i) => {
+      ws1.set(5, 2 + i, h, { font: F, size: 10, bold: true, fill: LIGHT, halign: 'center', valign: 'center', wrap: true, border: 'thin', borderColor: GRID });
+    });
+    ws1.height(5, 28);
+    let r1 = 6;
+    const sumCols1 = [0, 0, 0, 0, 0, 0, 0];
+    entities.forEach(ent => {
+      const list = STATE.records.filter(x => x.entity === ent);
+      const vals = [
+        list.reduce((s, x) => s + num(x.securityDeposit), 0),
+        list.reduce((s, x) => s + num(x.openingBalance), 0),
+        list.reduce((s, x) => s + num(x.paymentReceived), 0),
+        list.reduce((s, x) => s + calcRow(x).billedAmt, 0),
+        list.reduce((s, x) => s + calcRow(x).acctOs, 0),
+        list.reduce((s, x) => s + calcRow(x).totalUnbilledAmt, 0),
+        list.reduce((s, x) => s + calcRow(x).totalExposure, 0)
+      ];
+      ws1.set(r1, 2, ent, { font: F, size: 10.5, bold: true, border: 'thin', borderColor: GRID });
+      vals.forEach((v, i) => {
+        sumCols1[i] += v;
+        ws1.set(r1, 3 + i, round2(v), { font: F, size: 10.5, numFmt: FMT_INR, border: 'thin', borderColor: GRID, bold: i >= 4, color: i === 6 && v > 0 ? RED : undefined });
+      });
+      ws1.height(r1, 22); r1++;
+    });
+    ws1.set(r1, 2, 'CONSOLIDATED TOTAL', { font: F, size: 11, bold: true, color: RED, fill: SUB, border: 'medium', borderColor: NAVY });
+    sumCols1.forEach((v, i) => {
+      const L = XlsxLib.colLetter(3 + i);
+      ws1.set(r1, 3 + i, { f: `SUM(${L}6:${L}${r1 - 1})`, v: round2(v) }, { font: F, size: 11, bold: true, color: RED, fill: SUB, numFmt: FMT_INR, border: 'medium', borderColor: NAVY });
+    });
+    ws1.height(r1, 24);
+
+    // Follow-up Action Watchlist on Summary Sheet
+    r1 += 2;
+    for (let c = 2; c <= 9; c++) ws1.set(r1, c, c === 2 ? 'PRIORITY FOLLOW-UP WATCHLIST (RECEIVABLES & PROMISED PAYMENTS)' : null, { font: F, size: 11, bold: true, color: WHITE, fill: TEAL });
+    ws1.merge(`B${r1}:I${r1}`); ws1.height(r1, 22); r1++;
+    ['Customer Name', 'Entity', 'Account O/S (₹)', 'Total Exposure (₹)', 'Status', 'Next Follow-up', 'Promised Amt (₹)', 'Management Remarks'].forEach((h, i) => {
+      ws1.set(r1, 2 + i, h, { font: F, size: 10, bold: true, fill: LIGHT, halign: 'center', valign: 'center', border: 'thin', borderColor: GRID });
+    });
+    ws1.height(r1, 24); r1++;
+    const alerts = STATE.records.filter(x => {
+      const c = calcRow(x);
+      return c.totalExposure > 0 || x.followupStatus === 'Overdue / Escalate' || x.followupStatus === 'Follow-up Due' || x.followupStatus === 'Payment Promised';
+    }).sort((a, b) => calcRow(b).totalExposure - calcRow(a).totalExposure);
+    alerts.forEach(x => {
+      const c = calcRow(x);
+      const fill = x.followupStatus === 'Overdue / Escalate' ? RED_BG : (x.followupStatus === 'Follow-up Due' ? AMBER : null);
+      const st = (o) => Object.assign({ font: F, size: 10, fill, border: 'thin', borderColor: GRID }, o || {});
+      ws1.set(r1, 2, x.name, st({ bold: true }));
+      ws1.set(r1, 3, x.entity, st());
+      ws1.set(r1, 4, c.acctOs, st({ numFmt: FMT_INR }));
+      ws1.set(r1, 5, c.totalExposure, st({ numFmt: FMT_INR, bold: true, color: c.totalExposure > 0 ? RED : undefined }));
+      ws1.set(r1, 6, x.followupStatus, st({ halign: 'center', bold: true }));
+      ws1.set(r1, 7, fmtDateShort(x.nextFollowupDate), st({ halign: 'center' }));
+      ws1.set(r1, 8, num(x.promisedAmount) || null, st({ numFmt: FMT_INR }));
+      ws1.set(r1, 9, x.remarks || null, st({ wrap: true }));
+      ws1.height(r1, 22); r1++;
+    });
+
+    // ===== SHEET 2: SALT RECEIVABLES (EXACT LIVE FORMULAS) =====
+    const ws2 = wb.addSheet('SALT Receivables', { freeze: { row: 4, col: 3 }, showGridLines: false, tabColor: BLUE, landscape: true, zoom: 85 });
+    ws2.set(1, 1, `SALT RECEIVABLES & EXPOSURE STATEMENT — AS ON ${asOnLbl.toUpperCase()} (${monLbl.toUpperCase()})`, { font: F, size: 13, bold: true, color: NAVY });
+    ws2.merge('A1:AA1'); ws2.height(1, 25);
+    ws2.set(2, 1, 'All calculations use live Excel formulas matching the SALT management sheet. Positive (+) = Receivable Due | Negative (-) = Advance / Credit Held.', { font: F, size: 9.5, italic: true, color: 'FF555555' });
+    ws2.merge('A2:AA2');
+
+    const H2 = [
+      'Customer Code', 'Customer Name', 'Credit Days', 'Credit Limit', 'Rate/MT (₹)',
+      'Security Deposit (₹)', `Opening Bal ${prevLbl} (₹)`, `Payment Recd ${monLbl} (₹)`, 'TDS (₹)',
+      `SAP Billed Qty ${monLbl} (MT)`, `SAP Billed Amt ${monLbl} (₹)`, 'DN / CN (₹)', 'Account O/S (₹)',
+      'Prior Unbilled (MT)', `Prev Unbilled ${prevLbl} (MT)`, `Curr-Month Period Billed (MT)`,
+      `Total Dispatch ${monLbl} (MT)`, `Curr Unbilled ${monLbl} (MT)`, 'Total Unbilled Qty (MT)', 'Total Unbilled Amt (₹)',
+      'Total Exposure incl. Unbilled (₹)', 'Received at Port (MT)', 'Port Variance (MT)',
+      'Follow-up Status', 'Next Follow-up Date', 'Promised Amt (₹)', 'Management Remarks'
+    ];
+    const W2 = [13, 34, 9, 13, 11, 16, 16, 16, 12, 14, 17, 13, 17, 12, 13, 14, 15, 14, 14, 17, 19, 14, 13, 18, 14, 15, 38];
+    H2.forEach((h, i) => {
+      ws2.set(4, i + 1, h, { font: F, size: 9.5, bold: true, color: WHITE, fill: NAVY, halign: 'center', valign: 'center', wrap: true, border: 'thin', borderColor: GRID });
+      ws2.width(i + 1, W2[i]);
+    });
+    ws2.height(4, 34);
+
+    let r2 = 5;
+    const subRows2 = [];
+    entities.forEach(ent => {
+      for (let c = 1; c <= 27; c++) ws2.set(r2, c, c === 1 ? ent : null, { font: F, size: 11, bold: true, color: NAVY, fill: LIGHT, border: 'thin', borderColor: GRID });
+      ws2.merge(`A${r2}:AA${r2}`); ws2.height(r2, 22); r2++;
+      const startR = r2;
+      const list = STATE.records.filter(x => x.entity === ent);
+      list.forEach((x, idx) => {
+        const c = calcRow(x);
+        const bg = x.followupStatus === 'Overdue / Escalate' ? 'FFFCE4D6' : (idx % 2 ? 'FFF7F9FC' : null);
+        const b = (o) => Object.assign({ font: F, size: 10, fill: bg, border: 'thin', borderColor: GRID }, o || {});
+        ws2.set(r2, 1, x.code, b({ halign: 'center' }));
+        ws2.set(r2, 2, x.name, b({ bold: true }));
+        ws2.set(r2, 3, num(x.creditDays), b({ halign: 'center', numFmt: FMT_INT }));
+        ws2.set(r2, 4, x.creditLimit || null, b({ halign: 'center' }));
+        ws2.set(r2, 5, num(x.ratePerMt), b({ numFmt: FMT_MT }));
+        ws2.set(r2, 6, num(x.securityDeposit), b({ numFmt: FMT_INR }));
+        ws2.set(r2, 7, num(x.openingBalance), b({ numFmt: FMT_INR }));
+        ws2.set(r2, 8, num(x.paymentReceived), b({ numFmt: FMT_INR }));
+        ws2.set(r2, 9, num(x.tds), b({ numFmt: FMT_INR }));
+        ws2.set(r2, 10, num(x.sapBilledQty), b({ numFmt: FMT_MT }));
+        ws2.set(r2, 11, { f: `J${r2}*E${r2}`, v: c.billedAmt }, b({ numFmt: FMT_INR }));
+        ws2.set(r2, 12, num(x.dnCn), b({ numFmt: FMT_INR }));
+        ws2.set(r2, 13, { f: `G${r2}+K${r2}-H${r2}-I${r2}+L${r2}`, v: c.acctOs }, b({ numFmt: FMT_INR, bold: true, fill: 'FFEDF2FA' }));
+        ws2.set(r2, 14, num(x.unbilledPriorQty), b({ numFmt: FMT_MT }));
+        ws2.set(r2, 15, num(x.unbilledPrevMonthQty), b({ numFmt: FMT_MT }));
+        ws2.set(r2, 16, num(x.currMonthBilledQty), b({ numFmt: FMT_MT }));
+        ws2.set(r2, 17, num(x.totalDispatchQty), b({ numFmt: FMT_MT }));
+        ws2.set(r2, 18, { f: `IF(Q${r2}>0,MAX(0,Q${r2}-P${r2}),0)`, v: c.currUnbilledQty }, b({ numFmt: FMT_MT }));
+        ws2.set(r2, 19, { f: `N${r2}+O${r2}+R${r2}`, v: c.totalUnbilledQty }, b({ numFmt: FMT_MT, fill: AMBER }));
+        ws2.set(r2, 20, { f: `S${r2}*E${r2}`, v: c.totalUnbilledAmt }, b({ numFmt: FMT_INR, bold: true, fill: AMBER }));
+        ws2.set(r2, 21, { f: `M${r2}+T${r2}`, v: c.totalExposure }, b({ numFmt: FMT_INR, bold: true, color: c.totalExposure > 0 ? RED : 'FF375623', fill: c.totalExposure > 0 ? RED_BG : GREEN_BG }));
+        ws2.set(r2, 22, num(x.portReceivedQty), b({ numFmt: FMT_MT }));
+        ws2.set(r2, 23, { f: `V${r2}-Q${r2}`, v: c.portVar }, b({ numFmt: FMT_MT }));
+        ws2.set(r2, 24, x.followupStatus, b({ halign: 'center', bold: true }));
+        ws2.set(r2, 25, fmtDateShort(x.nextFollowupDate), b({ halign: 'center' }));
+        ws2.set(r2, 26, num(x.promisedAmount) || null, b({ numFmt: FMT_INR }));
+        ws2.set(r2, 27, x.remarks || null, b({ wrap: true }));
+        ws2.height(r2, 22); r2++;
+      });
+      const endR = r2 - 1;
+      const sb = (o) => Object.assign({ font: F, size: 10.5, bold: true, color: NAVY, fill: SUB, border: 'thin', borderColor: NAVY }, o || {});
+      ws2.set(r2, 1, 'SUBTOTAL', sb()); ws2.set(r2, 2, ent, sb());
+      for (let c = 3; c <= 27; c++) ws2.set(r2, c, null, sb());
+      [6, 7, 8, 9, 11, 12, 13, 20, 21, 26].forEach(c => {
+        const L = XlsxLib.colLetter(c);
+        ws2.set(r2, c, { f: `SUM(${L}${startR}:${L}${endR})` }, sb({ numFmt: FMT_INR }));
+      });
+      [10, 14, 15, 16, 17, 18, 19, 22, 23].forEach(c => {
+        const L = XlsxLib.colLetter(c);
+        ws2.set(r2, c, { f: `SUM(${L}${startR}:${L}${endR})` }, sb({ numFmt: FMT_MT }));
+      });
+      ws2.height(r2, 23); subRows2.push(r2); r2 += 2;
+    });
+
+    if (subRows2.length > 1) {
+      const gb = (o) => Object.assign({ font: F, size: 11, bold: true, color: RED, fill: LIGHT, border: 'medium', borderColor: NAVY }, o || {});
+      ws2.set(r2, 1, 'TOTAL', gb()); ws2.set(r2, 2, 'CONSOLIDATED SALT BUSINESS', gb());
+      for (let c = 3; c <= 27; c++) ws2.set(r2, c, null, gb());
+      [6, 7, 8, 9, 11, 12, 13, 20, 21, 26].forEach(c => {
+        const L = XlsxLib.colLetter(c);
+        ws2.set(r2, c, { f: subRows2.map(sr => `${L}${sr}`).join('+') }, gb({ numFmt: FMT_INR }));
+      });
+      [10, 14, 15, 16, 17, 18, 19, 22, 23].forEach(c => {
+        const L = XlsxLib.colLetter(c);
+        ws2.set(r2, c, { f: subRows2.map(sr => `${L}${sr}`).join('+') }, gb({ numFmt: FMT_MT }));
+      });
+      ws2.height(r2, 25);
+    }
+
+    // ===== SHEET 3: FOLLOW-UP & PAYMENT LOG =====
+    const ws3 = wb.addSheet('Follow-up & Payments', { freeze: { row: 4, col: 2 }, showGridLines: false, tabColor: 'FF7030A0', landscape: true, zoom: 90 });
+    ws3.set(1, 1, `RECEIVABLES FOLLOW-UP REGISTER & PAYMENT RECEIPTS LOG (${monLbl.toUpperCase()})`, { font: F, size: 13, bold: true, color: NAVY });
+    ws3.merge('A1:J1'); ws3.height(1, 24);
+    const H3 = ['Entity', 'Customer Name', 'Contact Person', 'Status', 'Last Follow-up', 'Next Follow-up', 'Promised Date', 'Promised Amt (₹)', 'Total Exposure (₹)', 'Latest Remarks'];
+    const W3 = [26, 34, 20, 18, 14, 14, 14, 16, 18, 42];
+    H3.forEach((h, i) => { ws3.set(3, i + 1, h, { font: F, size: 10, bold: true, color: WHITE, fill: NAVY, halign: 'center', border: 'thin', borderColor: GRID }); ws3.width(i + 1, W3[i]); });
+    ws3.height(3, 26);
+    let r3 = 4;
+    STATE.records.forEach(x => {
+      const c = calcRow(x);
+      const st = (o) => Object.assign({ font: F, size: 10, border: 'thin', borderColor: GRID }, o || {});
+      ws3.set(r3, 1, x.entity, st()); ws3.set(r3, 2, x.name, st({ bold: true }));
+      ws3.set(r3, 3, x.contactPerson || null, st()); ws3.set(r3, 4, x.followupStatus, st({ halign: 'center', bold: true }));
+      ws3.set(r3, 5, fmtDateShort(x.lastFollowupDate), st({ halign: 'center' }));
+      ws3.set(r3, 6, fmtDateShort(x.nextFollowupDate), st({ halign: 'center' }));
+      ws3.set(r3, 7, fmtDateShort(x.promisedDate), st({ halign: 'center' }));
+      ws3.set(r3, 8, num(x.promisedAmount) || null, st({ numFmt: FMT_INR }));
+      ws3.set(r3, 9, c.totalExposure, st({ numFmt: FMT_INR, bold: true }));
+      ws3.set(r3, 10, x.remarks || null, st({ wrap: true }));
+      r3++;
+    });
+
+    // Payment Receipts Log below
+    r3 += 2;
+    ws3.set(r3, 1, 'ITEMIZED PAYMENT RECEIPTS LOG', { font: F, size: 11, bold: true, color: WHITE, fill: TEAL });
+    for (let c = 2; c <= 6; c++) ws3.set(r3, c, null, { fill: TEAL });
+    ws3.merge(`A${r3}:F${r3}`); r3++;
+    ['Entity', 'Customer Name', 'Receipt Date', 'Amount (₹)', 'UTR / Reference', 'Month'].forEach((h, i) => {
+      ws3.set(r3, i + 1, h, { font: F, size: 10, bold: true, fill: LIGHT, halign: 'center', border: 'thin', borderColor: GRID });
+    });
+    r3++;
+    STATE.records.forEach(x => {
+      (x.payments || []).forEach(p => {
+        const st = (o) => Object.assign({ font: F, size: 10, border: 'thin', borderColor: GRID }, o || {});
+        ws3.set(r3, 1, x.entity, st()); ws3.set(r3, 2, x.name, st({ bold: true }));
+        ws3.set(r3, 3, fmtDateShort(p.date), st({ halign: 'center' }));
+        ws3.set(r3, 4, num(p.amount), st({ numFmt: FMT_INR, bold: true }));
+        ws3.set(r3, 5, p.ref || null, st()); ws3.set(r3, 6, monLbl, st({ halign: 'center' }));
+        r3++;
+      });
+    });
+
+    // ===== SHEET 4: LINKED BILLS & RFID RECON =====
+    const ws4 = wb.addSheet('Linked Bills & RFID', { freeze: { row: 4, col: 2 }, showGridLines: false, tabColor: TEAL, landscape: true, zoom: 90 });
+    ws4.set(1, 1, `LINKED SAP BILLS (FROM PO & PI LEDGER) & RFID DISPATCH RECONCILIATION — ${monLbl.toUpperCase()}`, { font: F, size: 12, bold: true, color: NAVY });
+    ws4.merge('A1:G1'); ws4.height(1, 24);
+    ['Customer Name', 'Entity', 'SAP Bill No / Details', 'Invoice Date', 'Billing Period', 'Billed Qty (MT)', 'Cycle Scope'].forEach((h, i) => {
+      ws4.set(3, i + 1, h, { font: F, size: 10, bold: true, color: WHITE, fill: NAVY, halign: 'center', border: 'thin', borderColor: GRID });
+    });
+    [32, 24, 46, 14, 24, 15, 18].forEach((w, i) => ws4.width(i + 1, w));
+    let r4 = 4;
+    STATE.records.forEach(x => {
+      const bills = (x.linkedBills && x.linkedBills.length) ? x.linkedBills : computeLivePull(x).matchedBills;
+      bills.forEach(b => {
+        const st = (o) => Object.assign({ font: F, size: 10, border: 'thin', borderColor: GRID }, o || {});
+        ws4.set(r4, 1, x.name, st({ bold: true })); ws4.set(r4, 2, x.entity, st());
+        ws4.set(r4, 3, b.billNo, st()); ws4.set(r4, 4, fmtDateShort(b.invDate), st({ halign: 'center' }));
+        ws4.set(r4, 5, b.period || '—', st({ halign: 'center' }));
+        ws4.set(r4, 6, num(b.qty), st({ numFmt: FMT_MT, bold: true }));
+        ws4.set(r4, 7, b.isCurrPeriod ? 'Current Month Cycle' : 'Prior Month Cycle', st({ halign: 'center' }));
+        r4++;
+      });
+    });
+    if (r4 === 4) ws4.set(4, 1, 'No SAP bills synced from PO & PI Ledger for this reporting month yet. Click "Sync RFID & Ledger" first.', { font: F, size: 10, italic: true });
+
+    const bytes = await wb.toUint8Array();
+    const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `SALT_Receivables_Followup_${STATE.reportingMonth || 'Report'}_${(STATE.asOnDate || '').replace(/-/g, '')}.xlsx`;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+    toast('Management Receivables Excel (.xlsx) exported.');
+  }
+
+  // ---------- EVENT WIRING ----------
+  function wireEvents() {
+    $('rcvAsOnDate').onchange = (e) => { STATE.asOnDate = e.target.value; saveState(); render(); };
+    $('rcvMonth').onchange = (e) => { STATE.reportingMonth = e.target.value; saveState(); render(); };
+    $('rcvUnitScale').onchange = (e) => { STATE.unitScale = e.target.value; saveState(); render(); };
+    $('rcvEntityFilter').onchange = render;
+    $('rcvStatusFilter').onchange = render;
+    $('rcvSearch').oninput = render;
+    $('rcvChkCompactCols').onchange = render;
+
+    $('rcvBtnNewParty').onclick = () => openEditModal(null);
+    $('rcvBtnCloseModal').onclick = closeEditModal;
+    $('rcvBtnCancelModal').onclick = closeEditModal;
+
+    document.querySelectorAll('#rcvModalEdit .rcv-mtab').forEach(b => {
+      b.onclick = () => setModalTab(b.getAttribute('data-rcv-mtab'));
+    });
+
+    ['rcvRate', 'rcvOpenBal', 'rcvPayTotal', 'rcvTds', 'rcvBilledQty', 'rcvCurrMonthBilledQty', 'rcvDnCn', 'rcvUnbilledPrior', 'rcvUnbilledPrev', 'rcvTotalDisp', 'rcvPortRecv', 'rcvZvr11Qty'].forEach(id => {
+      $(id).addEventListener('input', updateModalPreview);
+    });
+    ['rcvMapSupplier', 'rcvMapPlant', 'rcvMapCust', 'rcvMapItem', 'rcvMapLedger'].forEach(id => {
+      $(id).addEventListener('input', renderSyncPreview);
+      $(id).addEventListener('change', renderSyncPreview);
+    });
+
+    $('rcvBtnAddLog').onclick = () => {
+      const note = ($('rcvLogNote').value || '').trim();
+      if (!note) { toast('Enter a follow-up update note first.', true); return; }
+      const dt = $('rcvLogDate').value || STATE.asOnDate || new Date().toISOString().slice(0, 10);
+      DRAFT_LOGS.push({ id: 'lg_' + Date.now(), date: dt, mode: $('rcvLogMode').value, note });
+      $('rcvFLastDate').value = dt;
+      $('rcvFRemarks').value = note;
+      $('rcvLogNote').value = '';
+      renderDraftLogs();
+    };
+
+    $('rcvBtnAddPay').onclick = () => {
+      const amt = num($('rcvPayAmt').value);
+      if (amt === 0) { toast('Enter a valid payment amount.', true); return; }
+      const dt = $('rcvPayDate').value || STATE.asOnDate || new Date().toISOString().slice(0, 10);
+      const ref = ($('rcvPayRef').value || '').trim();
+      DRAFT_PAYMENTS.push({ id: 'pmt_' + Date.now(), date: dt, amount: round2(amt), ref });
+      const newTot = DRAFT_PAYMENTS.reduce((s, x) => s + num(x.amount), 0);
+      $('rcvPayTotal').value = round2(newTot);
+      $('rcvPayAmt').value = '';
+      $('rcvPayRef').value = '';
+      renderDraftPayments();
+      updateModalPreview();
+    };
+
+    $('rcvBtnSyncOne').onclick = () => {
+      const tmp = {
+        rfidSupplier: $('rcvMapSupplier').value, rfidPlant: $('rcvMapPlant').value,
+        rfidCustomerMatch: $('rcvMapCust').value, rfidItem: $('rcvMapItem').value,
+        ledgerMatch: $('rcvMapLedger').value
+      };
+      const p = computeLivePull(tmp);
+      let hit = 0;
+      if (p.rfidFound) {
+        $('rcvTotalDisp').value = p.rfidDispMt;
+        if (p.rfidInwMt > 0) $('rcvPortRecv').value = p.rfidInwMt;
+        hit++;
+      }
+      if (p.ledgerFound && p.matchedBills.length > 0) {
+        $('rcvBilledQty').value = p.ledgerBilledQty;
+        $('rcvCurrMonthBilledQty').value = p.ledgerCurrPeriodBilledQty;
+        $('rcvZvr11Qty').value = p.ledgerBilledQty;
+        hit++;
+      }
+      updateModalPreview();
+      renderSyncPreview();
+      toast(hit ? 'Live figures pulled into form. Click Save Changes to apply.' : 'No matching RFID or PO/PI Ledger entries found for this month.', !hit);
+    };
+
+    $('rcvBtnSyncAll').onclick = () => {
+      let rfidHits = 0, ledgerHits = 0;
+      STATE.records.forEach(rec => {
+        const res = syncRecordFromSources(rec);
+        if (res.pull.rfidFound) rfidHits++;
+        if (res.pull.ledgerFound && res.pull.matchedBills.length > 0) ledgerHits++;
+      });
+      saveState();
+      render();
+      if (!rfidHits && !ledgerHits) {
+        toast('No matching RFID or PO/PI Ledger records found for ' + fmtMonthShort(STATE.reportingMonth) + ' up to ' + fmtDateShort(STATE.asOnDate) + '.', true);
+      } else {
+        toast(`Synced ${rfidHits} party(s) from RFID and ${ledgerHits} party(s) from PO & PI Ledger.`);
+      }
+    };
+
+    $('rcvEditForm').onsubmit = (e) => {
+      e.preventDefault();
+      const id = $('rcvEditId').value;
+      const obj = {
+        id: id || ('rcv_' + Date.now()),
+        entity: $('rcvEntity').value,
+        code: $('rcvCode').value.trim(),
+        name: $('rcvName').value.trim(),
+        category: $('rcvCategory').value,
+        creditDays: num($('rcvCreditDays').value),
+        creditLimit: $('rcvCreditLimit').value.trim(),
+        ratePerMt: num($('rcvRate').value),
+        securityDeposit: num($('rcvSecDep').value),
+        openingBalance: num($('rcvOpenBal').value),
+        paymentReceived: num($('rcvPayTotal').value),
+        tds: num($('rcvTds').value),
+        sapBilledQty: num($('rcvBilledQty').value),
+        currMonthBilledQty: num($('rcvCurrMonthBilledQty').value),
+        dnCn: num($('rcvDnCn').value),
+        unbilledPriorQty: num($('rcvUnbilledPrior').value),
+        unbilledPrevMonthQty: num($('rcvUnbilledPrev').value),
+        totalDispatchQty: num($('rcvTotalDisp').value),
+        portReceivedQty: num($('rcvPortRecv').value),
+        sapZvr11Qty: num($('rcvZvr11Qty').value),
+        rfidSupplier: $('rcvMapSupplier').value.trim(),
+        rfidPlant: $('rcvMapPlant').value,
+        rfidCustomerMatch: $('rcvMapCust').value.trim(),
+        rfidItem: $('rcvMapItem').value,
+        ledgerMatch: $('rcvMapLedger').value.trim(),
+        followupStatus: $('rcvFStatus').value,
+        contactPerson: $('rcvFContact').value.trim(),
+        lastFollowupDate: $('rcvFLastDate').value,
+        nextFollowupDate: $('rcvFNextDate').value,
+        promisedDate: $('rcvFPromisedDate').value,
+        promisedAmount: num($('rcvFPromisedAmt').value),
+        remarks: $('rcvFRemarks').value.trim(),
+        payments: DRAFT_PAYMENTS,
+        followupLog: DRAFT_LOGS,
+        linkedBills: (id && STATE.records.find(x => x.id === id)?.linkedBills) || []
+      };
+      const idx = STATE.records.findIndex(x => x.id === obj.id);
+      if (idx >= 0) STATE.records[idx] = obj; else STATE.records.push(obj);
+      saveState();
+      closeEditModal();
+      render();
+      toast('Saved ' + obj.name);
+    };
+
+    $('rcvBtnDeleteParty').onclick = () => {
+      const id = $('rcvEditId').value;
+      if (!id) return;
+      if (!confirm('Remove this customer from the Receivables Tracker?')) return;
+      STATE.records = STATE.records.filter(x => x.id !== id);
+      saveState();
+      closeEditModal();
+      render();
+      toast('Customer removed.');
+    };
+
+    $('rcvBtnRollMonth').onclick = () => {
+      const nxt = nextMonthOf(STATE.reportingMonth);
+      if (!confirm(`Roll forward from ${fmtMonthShort(STATE.reportingMonth)} to ${fmtMonthShort(nxt)}?\n\n• Closing Account O/S (O) will become Opening Balance (I)\n• Current Month Unbilled (T) will move to Prev Month Unbilled (R)\n• Monthly Payments, Billing & Dispatch columns will reset to 0\n\nTip: Take a JSON backup first if you want a snapshot of ${fmtMonthShort(STATE.reportingMonth)}.`)) return;
+      STATE.records.forEach(r => {
+        const c = calcRow(r);
+        r.openingBalance = c.acctOs;
+        r.unbilledPriorQty = round2(num(r.unbilledPriorQty) + num(r.unbilledPrevMonthQty));
+        r.unbilledPrevMonthQty = c.currUnbilledQty;
+        r.paymentReceived = 0; r.tds = 0; r.sapBilledQty = 0; r.currMonthBilledQty = 0; r.dnCn = 0;
+        r.totalDispatchQty = 0; r.portReceivedQty = 0; r.sapZvr11Qty = 0;
+        r.payments = []; r.linkedBills = [];
+      });
+      STATE.reportingMonth = nxt;
+      STATE.asOnDate = nxt + '-01';
+      saveState();
+      render();
+      toast(`Rolled forward to ${fmtMonthShort(nxt)}.`);
+    };
+
+    $('rcvBtnBackupJson').onclick = () => {
+      const payload = { exportedAt: new Date().toISOString(), app: 'SALT_RECEIVABLES_FOLLOWUP', version: 1, data: STATE };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `SALT_Receivables_Backup_${STATE.reportingMonth || 'data'}_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+      toast(`Backed up ${STATE.records.length} customer record(s) to JSON.`);
+    };
+
+    $('rcvInputRestoreJson').onchange = (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const data = (parsed && parsed.data && Array.isArray(parsed.data.records)) ? parsed.data : (parsed && Array.isArray(parsed.records) ? parsed : null);
+          if (!data) throw new Error('Invalid Receivables backup JSON.');
+          STATE = data;
+          saveState();
+          render();
+          toast(`Restored ${STATE.records.length} customer record(s) from backup.`);
+        } catch (err) { toast('Restore failed: ' + err.message, true); }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+
+    $('rcvBtnResetDefaults').onclick = () => {
+      if (!confirm('Reset Receivables Tracker back to the default Dec-26 SALT sheet figures? Any unsaved changes will be overwritten.')) return;
+      STATE = defaultState();
+      saveState();
+      render();
+      toast('Reset to default Dec-26 SALT sheet data.');
+    };
+
+    $('rcvBtnExportExcel').onclick = exportManagementExcel;
+  }
+
+  // ---------- PUBLIC API FOR SHARED RFID LOADER ----------
+  function ingest(rows) {
+    try {
+      RFID_DATA = Core.parseRFID(rows);
+      render();
+    } catch (e) {
+      RFID_DATA = null;
+      render();
+    }
+  }
+  function clear() {
+    RFID_DATA = null;
+    render();
+  }
+
+  loadState();
+  wireEvents();
+  render();
+  window.ReceivablesApp = { ingest, clear, render };
+})();
+</script>
+
 </body>
 </html>
